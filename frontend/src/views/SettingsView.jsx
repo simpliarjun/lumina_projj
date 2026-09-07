@@ -54,7 +54,7 @@ export default function SettingsView({ settings, theme, onToggleTheme, onUpdateS
             fontWeight: '600',
             display: 'flex',
             alignItems: 'center',
-            gap: '4px'
+            gap: 'var(--space-1)'
           }}>
             <Check size={13} strokeWidth={2.5} /> Saved
           </span>
@@ -177,7 +177,7 @@ export default function SettingsView({ settings, theme, onToggleTheme, onUpdateS
             <select
               value={localSettings.alert_sound || 'chime'}
               onChange={(e) => handleChange('alert_sound', e.target.value)}
-              style={{ fontSize: 'var(--text-caption)', padding: '4px 10px' }}
+              style={{ fontSize: 'var(--text-caption)', padding: '6px 12px', borderRadius: 'var(--radius-control)' }}
             >
               <option value="chime">Chime (Default)</option>
               <option value="bell">Electronic Bell</option>

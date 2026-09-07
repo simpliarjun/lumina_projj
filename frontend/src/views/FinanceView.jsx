@@ -203,7 +203,7 @@ export default function FinanceView() {
             const isCurrent = fc.month === '2026-09';
             return (
               <div key={fc.id} style={{ flex: 1, display: 'flex', flexDirection: 'column', alignItems: 'center', height: '100%', justifyContent: 'flex-end' }}>
-                <div style={{ fontSize: '10px', color: 'var(--label-secondary)', marginBottom: '4px', fontVariantNumeric: 'tabular-nums' }}>
+                <div style={{ fontSize: 'var(--text-micro)', color: 'var(--label-secondary)', marginBottom: 'var(--space-1)', fontVariantNumeric: 'tabular-nums' }}>
                   ${(fc.projected_revenue / 1000).toFixed(1)}k
                 </div>
                 <div style={{
@@ -258,37 +258,16 @@ export default function FinanceView() {
 
               <div style={{ display: 'flex', alignItems: 'center', gap: 'var(--space-3)' }}>
                 {c.outstanding_invoices > 0 ? (
-                  <span style={{
-                    fontSize: 'var(--text-caption)',
-                    color: 'var(--apple-orange)',
-                    backgroundColor: 'var(--apple-orange-subtle)',
-                    padding: '2px 8px',
-                    borderRadius: 'var(--radius-xs)',
-                    fontWeight: '600'
-                  }}>
+                  <span className="tag-chip tag-orange">
                     Due: ${c.outstanding_invoices.toLocaleString()}
                   </span>
                 ) : (
-                  <span style={{
-                    fontSize: 'var(--text-caption)',
-                    color: 'var(--apple-green)',
-                    backgroundColor: 'var(--apple-green-subtle)',
-                    padding: '2px 8px',
-                    borderRadius: 'var(--radius-xs)',
-                    fontWeight: '600'
-                  }}>
+                  <span className="tag-chip tag-green">
                     Paid in Full
                   </span>
                 )}
                 
-                <span style={{
-                  fontSize: 'var(--text-caption)',
-                  color: 'var(--apple-blue)',
-                  backgroundColor: 'var(--apple-blue-subtle)',
-                  padding: '2px 8px',
-                  borderRadius: 'var(--radius-xs)',
-                  fontWeight: '600'
-                }}>
+                <span className="tag-chip tag-blue">
                   Health: {Math.round(c.relationship_health_score * 100)}%
                 </span>
               </div>

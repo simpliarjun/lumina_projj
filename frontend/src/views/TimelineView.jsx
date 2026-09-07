@@ -258,14 +258,7 @@ export default function TimelineView({
                     )}
 
                     <div style={{ display: 'flex', alignItems: 'center', gap: 'var(--space-2)', marginTop: 'var(--space-2)' }}>
-                      <span style={{
-                        fontSize: 'var(--text-caption)',
-                        color: 'var(--label-secondary)',
-                        backgroundColor: 'var(--system-fill)',
-                        padding: '2px 8px',
-                        borderRadius: 'var(--radius-xs)',
-                        fontWeight: '500'
-                      }}>
+                      <span className="tag-chip">
                         {task.category || 'Work'}
                       </span>
 
@@ -273,15 +266,7 @@ export default function TimelineView({
                       {subtasks.length > 0 && (
                         <button 
                           onClick={() => onOpenSubtasks(task)}
-                          style={{
-                            fontSize: 'var(--text-caption)',
-                            color: 'var(--apple-blue)',
-                            backgroundColor: 'var(--apple-blue-subtle)',
-                            padding: '2px 8px',
-                            borderRadius: 'var(--radius-xs)',
-                            fontWeight: '600',
-                            gap: '3px'
-                          }}
+                          className="tag-chip tag-blue"
                           title="View subtasks"
                         >
                           <ListTodo size={11} strokeWidth={2} />
@@ -297,7 +282,7 @@ export default function TimelineView({
                     <div style={{
                       width: '28px',
                       height: '28px',
-                      borderRadius: '8px',
+                      borderRadius: 'var(--radius-control)',
                       backgroundColor: 'var(--system-fill)',
                       display: 'flex',
                       alignItems: 'center',

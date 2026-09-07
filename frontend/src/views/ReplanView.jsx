@@ -99,14 +99,7 @@ export default function ReplanView({ tasks, onReplanAction }) {
                     </div>
                   </div>
 
-                  <span style={{
-                    fontSize: 'var(--text-caption)',
-                    color: 'var(--label-secondary)',
-                    backgroundColor: 'var(--system-fill)',
-                    padding: '2px 8px',
-                    borderRadius: 'var(--radius-xs)',
-                    fontWeight: '500'
-                  }}>
+                  <span className="tag-chip">
                     {task.category || 'General'}
                   </span>
                 </div>
@@ -120,14 +113,9 @@ export default function ReplanView({ tasks, onReplanAction }) {
                   paddingTop: 'var(--space-3)'
                 }}>
                   <button
-                    className="btn-secondary"
+                    className="btn-triage"
                     onClick={() => onReplanAction(task.id, 'move_to_inbox')}
-                    style={{ 
-                      fontSize: 'var(--text-caption)', 
-                      padding: '6px 8px',
-                      gap: 'var(--space-1)',
-                      color: 'var(--apple-blue)'
-                    }}
+                    style={{ color: 'var(--apple-blue)' }}
                     title="Send to Inbox"
                   >
                     <Inbox size={13} strokeWidth={2} />
@@ -135,14 +123,9 @@ export default function ReplanView({ tasks, onReplanAction }) {
                   </button>
 
                   <button
-                    className="btn-secondary"
+                    className="btn-triage"
                     onClick={() => onReplanAction(task.id, 'reschedule', '2026-09-05', '10:00')}
-                    style={{ 
-                      fontSize: 'var(--text-caption)', 
-                      padding: '6px 8px',
-                      gap: 'var(--space-1)',
-                      color: 'var(--apple-orange)'
-                    }}
+                    style={{ color: 'var(--apple-orange)' }}
                     title="Reschedule for tomorrow"
                   >
                     <ArrowRight size={13} strokeWidth={2} />
@@ -150,14 +133,9 @@ export default function ReplanView({ tasks, onReplanAction }) {
                   </button>
 
                   <button
-                    className="btn-secondary"
+                    className="btn-triage"
                     onClick={() => onReplanAction(task.id, 'delete')}
-                    style={{ 
-                      fontSize: 'var(--text-caption)', 
-                      padding: '6px 8px',
-                      gap: 'var(--space-1)',
-                      color: 'var(--apple-red)'
-                    }}
+                    style={{ color: 'var(--apple-red)' }}
                     title="Delete task"
                   >
                     <Trash2 size={13} strokeWidth={2} />
@@ -165,14 +143,9 @@ export default function ReplanView({ tasks, onReplanAction }) {
                   </button>
 
                   <button
-                    className="btn-secondary"
+                    className="btn-triage"
                     onClick={() => onReplanAction(task.id, 'complete')}
-                    style={{ 
-                      fontSize: 'var(--text-caption)', 
-                      padding: '6px 8px',
-                      gap: 'var(--space-1)',
-                      color: 'var(--apple-green)'
-                    }}
+                    style={{ color: 'var(--apple-green)' }}
                     title="Mark as completed"
                   >
                     <Check size={13} strokeWidth={2.5} />

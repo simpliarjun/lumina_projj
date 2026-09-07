@@ -44,12 +44,12 @@ export default function Dock({ activeTab, setActiveTab, onOpenAddModal, inboxCou
                   backgroundColor: 'var(--apple-red)',
                   color: '#FFFFFF',
                   borderRadius: 'var(--radius-pill)',
-                  fontSize: '9px',
+                  fontSize: 'var(--text-micro)',
                   fontWeight: '700',
                   padding: '1px 4px',
                   minWidth: '14px',
                   textAlign: 'center',
-                  boxShadow: '0 1px 2px rgba(0,0,0,0.2)'
+                  boxShadow: 'var(--shadow-subtle)'
                 }}>
                   {item.badge}
                 </span>

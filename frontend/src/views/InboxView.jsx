@@ -111,24 +111,10 @@ export default function InboxView({ inboxTasks, onOpenAddModal, onScheduleToTime
                     )}
                     
                     <div style={{ display: 'flex', alignItems: 'center', gap: 'var(--space-2)', marginTop: 'var(--space-2)' }}>
-                      <span style={{
-                        fontSize: 'var(--text-caption)',
-                        color: 'var(--label-secondary)',
-                        backgroundColor: 'var(--system-fill)',
-                        padding: '2px 8px',
-                        borderRadius: 'var(--radius-xs)',
-                        fontWeight: '500'
-                      }}>
+                      <span className="tag-chip">
                         {task.category || 'General'}
                       </span>
-                      <span style={{
-                        fontSize: 'var(--text-caption)',
-                        color: 'var(--apple-orange)',
-                        backgroundColor: 'var(--apple-orange-subtle)',
-                        padding: '2px 8px',
-                        borderRadius: 'var(--radius-xs)',
-                        fontWeight: '600'
-                      }}>
+                      <span className="tag-chip tag-orange">
                         {task.energy_points || 2} EP
                       </span>
                     </div>
@@ -158,7 +144,7 @@ export default function InboxView({ inboxTasks, onOpenAddModal, onScheduleToTime
                           OK
                         </button>
                         <button 
-                          style={{ color: 'var(--label-secondary)', fontSize: '11px', padding: '4px 6px' }}
+                          style={{ color: 'var(--label-secondary)', fontSize: 'var(--text-caption-2)', padding: '4px 6px' }}
                           onClick={() => setSchedulingTaskId(null)}
                           title="Cancel"
                         >

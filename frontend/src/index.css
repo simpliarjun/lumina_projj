@@ -20,6 +20,7 @@
   --text-footnote: 13px;
   --text-caption: 12px;
   --text-caption-2: 11px;
+  --text-micro: 10px;
 
   /* 8pt Base Grid Spacing Scale */
   --space-1: 4px;
@@ -225,6 +226,82 @@ button:active {
 
 .btn-link:hover {
   background-color: var(--apple-blue-subtle);
+}
+
+/* Stepper / Micro Action Button */
+.stepper-btn {
+  width: 32px;
+  height: 32px;
+  border-radius: var(--radius-control);
+  background-color: var(--system-fill);
+  color: var(--label-primary);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: var(--text-headline);
+  font-weight: 500;
+  padding: 0;
+  transition: background-color var(--transition-quick);
+}
+
+.stepper-btn:hover {
+  background-color: var(--system-fill-secondary);
+}
+
+/* Replan Triage Action Button */
+.btn-triage {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-1);
+  font-size: var(--text-caption);
+  font-weight: 500;
+  padding: 6px var(--space-2);
+  border-radius: var(--radius-control);
+  background-color: var(--system-fill);
+  transition: all var(--transition-quick);
+}
+
+.btn-triage:hover {
+  background-color: var(--system-fill-secondary);
+}
+
+/* Standardized Tag Chip / Metadata Badges */
+.tag-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  font-size: var(--text-caption);
+  font-weight: 500;
+  padding: 2px var(--space-2);
+  border-radius: var(--radius-xs);
+  color: var(--label-secondary);
+  background-color: var(--system-fill);
+  line-height: 1.3;
+}
+
+.tag-chip.tag-blue {
+  color: var(--apple-blue);
+  background-color: var(--apple-blue-subtle);
+  font-weight: 600;
+}
+
+.tag-chip.tag-orange {
+  color: var(--apple-orange);
+  background-color: var(--apple-orange-subtle);
+  font-weight: 600;
+}
+
+.tag-chip.tag-green {
+  color: var(--apple-green);
+  background-color: var(--apple-green-subtle);
+  font-weight: 600;
+}
+
+.tag-chip.tag-red {
+  color: var(--apple-red);
+  background-color: var(--apple-red-subtle);
+  font-weight: 600;
 }
 
 /* Inputs & Form Controls */

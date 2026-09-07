@@ -28,7 +28,7 @@ export default function SubtasksModal({ isOpen, onClose, task, onToggleSubtask, 
               {task.title}
             </h3>
           </div>
-          <button onClick={onClose} style={{ color: 'var(--label-tertiary)', padding: '4px' }} aria-label="Close">
+          <button onClick={onClose} style={{ color: 'var(--label-tertiary)', padding: 'var(--space-1)' }} aria-label="Close">
             <X size={18} strokeWidth={2} />
           </button>
         </div>
@@ -80,7 +80,7 @@ export default function SubtasksModal({ isOpen, onClose, task, onToggleSubtask, 
               onChange={(e) => setNewSubtaskTitle(e.target.value)}
               style={{ flex: 1 }}
             />
-            <button type="submit" className="btn-primary" style={{ padding: '8px 14px' }}>
+            <button type="submit" className="btn-primary" style={{ padding: 'var(--space-2) var(--space-3)' }}>
               <Plus size={16} strokeWidth={2.2} />
               <span>Add</span>
             </button>
@@ -88,7 +88,7 @@ export default function SubtasksModal({ isOpen, onClose, task, onToggleSubtask, 
         </div>
 
         <div className="modal-sheet-footer">
-          <button className="btn-primary" onClick={onClose} style={{ padding: '8px 20px' }}>
+          <button className="btn-primary" onClick={onClose} style={{ padding: 'var(--space-2) var(--space-4)' }}>
             Done
           </button>
         </div>

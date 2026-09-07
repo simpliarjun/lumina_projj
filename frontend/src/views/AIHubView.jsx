@@ -227,9 +227,9 @@ export default function AIHubView({ burnoutData, onRefreshBurnout, onInjectTasks
                       width: '100%',
                       height: `${Math.max(10, Math.min(100, val))}%`,
                       backgroundColor: i === 13 ? 'var(--apple-blue)' : 'var(--system-fill-secondary)',
-                      borderRadius: '3px'
+                      borderRadius: 'var(--space-1)'
                     }} />
-                    <span style={{ fontSize: '9px', color: 'var(--label-tertiary)', marginTop: '4px' }}>D{i + 1}</span>
+                    <span style={{ fontSize: 'var(--text-micro)', color: 'var(--label-tertiary)', marginTop: '4px' }}>D{i + 1}</span>
                   </div>
                 ))}
               </div>
@@ -258,12 +258,12 @@ export default function AIHubView({ burnoutData, onRefreshBurnout, onInjectTasks
                       {attr.relative_importance_pct}%
                     </span>
                   </div>
-                  <div style={{ height: '6px', backgroundColor: 'var(--system-fill)', borderRadius: '3px', overflow: 'hidden' }}>
+                  <div style={{ height: '6px', backgroundColor: 'var(--system-fill)', borderRadius: 'var(--space-1)', overflow: 'hidden' }}>
                     <div style={{
                       height: '100%',
                       width: `${attr.relative_importance_pct}%`,
                       backgroundColor: idx === 0 ? 'var(--apple-blue)' : idx === 1 ? 'var(--apple-orange)' : 'var(--apple-teal)',
-                      borderRadius: '3px'
+                      borderRadius: 'var(--space-1)'
                     }} />
                   </div>
                 </div>
@@ -436,14 +436,7 @@ export default function AIHubView({ burnoutData, onRefreshBurnout, onInjectTasks
                       </div>
                     </div>
                   </div>
-                  <span style={{
-                    fontSize: 'var(--text-caption)',
-                    color: doc.is_nda ? 'var(--apple-orange)' : 'var(--label-secondary)',
-                    backgroundColor: doc.is_nda ? 'var(--apple-orange-subtle)' : 'var(--system-fill)',
-                    padding: '2px 8px',
-                    borderRadius: 'var(--radius-xs)',
-                    fontWeight: '600'
-                  }}>
+                  <span className={doc.is_nda ? 'tag-chip tag-orange' : 'tag-chip'}>
                     {doc.is_nda ? 'NDA Restricted' : 'Standard'}
                   </span>
                 </div>
@@ -580,14 +573,7 @@ export default function AIHubView({ burnoutData, onRefreshBurnout, onInjectTasks
             <div className="card">
               <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 'var(--space-4)' }}>
                 <span className="card-title">Recommended Constructive Rewrite</span>
-                <span style={{
-                  fontSize: 'var(--text-caption)',
-                  padding: '3px 8px',
-                  borderRadius: 'var(--radius-xs)',
-                  fontWeight: '600',
-                  color: toneResult.friction_risk_score > 0.4 ? 'var(--apple-orange)' : 'var(--apple-green)',
-                  backgroundColor: toneResult.friction_risk_score > 0.4 ? 'var(--apple-orange-subtle)' : 'var(--apple-green-subtle)'
-                }}>
+                <span className={toneResult.friction_risk_score > 0.4 ? 'tag-chip tag-orange' : 'tag-chip tag-green'}>
                   Friction Index: {Math.round(toneResult.friction_risk_score * 100)}%
                 </span>
               </div>

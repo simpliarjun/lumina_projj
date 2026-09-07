@@ -89,12 +89,12 @@ export default function HealthView({ energyLimit, setEnergyLimit, scheduledEnerg
             </span>
           </div>
 
-          <div style={{ height: '8px', backgroundColor: 'var(--system-fill)', borderRadius: '4px', overflow: 'hidden' }}>
+          <div style={{ height: '8px', backgroundColor: 'var(--system-fill)', borderRadius: 'var(--space-1)', overflow: 'hidden' }}>
             <div style={{
               height: '100%',
               width: `${usagePercentage}%`,
               backgroundColor: usagePercentage > 85 ? 'var(--apple-orange)' : 'var(--apple-blue)',
-              borderRadius: '4px',
+              borderRadius: 'var(--space-1)',
               transition: 'width var(--transition-base)'
             }} />
           </div>
@@ -120,9 +120,9 @@ export default function HealthView({ energyLimit, setEnergyLimit, scheduledEnerg
           <div style={{ display: 'flex', alignItems: 'center', gap: 'var(--space-3)' }}>
             <div style={{ display: 'flex', alignItems: 'center', gap: 'var(--space-1)' }}>
               <button 
-                className="btn-secondary" 
+                className="stepper-btn" 
                 onClick={() => setCurrentLimit(Math.max(10, currentLimit - 2))}
-                style={{ width: '32px', height: '32px', padding: 0 }}
+                aria-label="Decrease energy limit"
               >
                 -
               </button>
@@ -136,9 +136,9 @@ export default function HealthView({ energyLimit, setEnergyLimit, scheduledEnerg
                 {currentLimit}
               </span>
               <button 
-                className="btn-secondary" 
+                className="stepper-btn" 
                 onClick={() => setCurrentLimit(Math.min(30, currentLimit + 2))}
-                style={{ width: '32px', height: '32px', padding: 0 }}
+                aria-label="Increase energy limit"
               >
                 +
               </button>
@@ -162,14 +162,7 @@ export default function HealthView({ energyLimit, setEnergyLimit, scheduledEnerg
             <span className="card-title">Ergonomic Posture & Eye Fatigue</span>
             <p className="card-subtitle">On-device OpenCV telemetry without video storage or cloud streaming</p>
           </div>
-          <span style={{
-            fontSize: 'var(--text-caption)',
-            color: 'var(--apple-green)',
-            backgroundColor: 'var(--apple-green-subtle)',
-            padding: '2px 8px',
-            borderRadius: 'var(--radius-xs)',
-            fontWeight: '600'
-          }}>
+          <span className="tag-chip tag-green">
             Active
           </span>
         </div>
