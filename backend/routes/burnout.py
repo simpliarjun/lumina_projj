@@ -74,6 +74,7 @@ def get_telemetry_history():
     return rows
 
 @router.post("/log-session")
+@router.post("/telemetry")
 def log_session_telemetry(payload: TelemetryLogInput):
     conn = get_db()
     cursor = conn.cursor()
@@ -89,7 +90,7 @@ def log_session_telemetry(payload: TelemetryLogInput):
     ))
     conn.commit()
     conn.close()
-    return {"success": True, "logged_date": payload.date}
+    return {"success": True, "status": "logged", "logged_date": payload.date}
 
 @router.get("/benchmarks")
 def get_model_benchmarks():

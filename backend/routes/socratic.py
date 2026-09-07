@@ -11,7 +11,13 @@ from ..ai.task_prioritizer import task_prioritizer
 router = APIRouter(prefix="/api/socratic", tags=["socratic"])
 
 class BriefRequest(BaseModel):
-    project_brief: str
+    project_brief: Optional[str] = None
+    brief_text: Optional[str] = None
+
+class ClarifyRequest(BaseModel):
+    brief_text: Optional[str] = ""
+    project_brief: Optional[str] = ""
+    answers: Optional[Dict[str, Any]] = {}
 
 class InjectTasksRequest(BaseModel):
     tasks: List[Dict[str, Any]]
@@ -19,9 +25,21 @@ class InjectTasksRequest(BaseModel):
     start_date: Optional[str] = "2026-09-04"
 
 @router.post("/decompose")
+@router.post("/analyze")
 def decompose_brief(payload: BriefRequest):
-    analysis = socratic_agent.analyze_and_decompose(payload.project_brief)
+    text = payload.project_brief or payload.brief_text or ""
+    analysis = socratic_agent.analyze_and_decompose(text)
     return analysis
+
+@router.post("/clarify")
+def clarify_brief(payload: ClarifyRequest):
+    text = payload.project_brief or payload.brief_text or ""
+    analysis = socratic_agent.analyze_and_decompose(text)
+    return {
+        "refined_scope": f"Refined with parameters: {', '.join(payload.answers.keys()) if payload.answers else 'Default'}",
+        "finalized_tasks": analysis.get("decomposed_tasks", []),
+        "clarifications_applied": payload.answers or {}
+    }
 
 @router.post("/inject-tasks")
 def inject_tasks(payload: InjectTasksRequest):

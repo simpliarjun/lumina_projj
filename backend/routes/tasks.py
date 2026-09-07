@@ -164,10 +164,49 @@ def update_task(task_id: int, updates: TaskUpdate):
 def delete_task(task_id: int):
     conn = get_db()
     cursor = conn.cursor()
+    cursor.execute("SELECT id FROM tasks WHERE id = ?", (task_id,))
+    if not cursor.fetchone():
+        conn.close()
+        raise HTTPException(status_code=404, detail="Task not found")
     cursor.execute("DELETE FROM tasks WHERE id = ?", (task_id,))
     conn.commit()
     conn.close()
-    return {"success": True, "deleted_id": task_id}
+    return {"success": True, "deleted_id": task_id, "status": "deleted"}
+
+@router.post("/{task_id}/toggle")
+def toggle_task(task_id: int):
+    conn = get_db()
+    cursor = conn.cursor()
+    cursor.execute("SELECT status FROM tasks WHERE id = ?", (task_id,))
+    row = cursor.fetchone()
+    if not row:
+        conn.close()
+        raise HTTPException(status_code=404, detail="Task not found")
+    new_status = "scheduled" if row["status"] == "completed" else "completed"
+    cursor.execute("UPDATE tasks SET status = ?, updated_at = ? WHERE id = ?", (
+        new_status, datetime.now().isoformat(), task_id
+    ))
+    conn.commit()
+    conn.close()
+    return {"success": True, "task_id": task_id, "status": new_status}
+
+class SubtasksPayload(BaseModel):
+    subtasks: List[Dict[str, Any]]
+
+@router.post("/{task_id}/subtasks")
+def update_task_subtasks(task_id: int, payload: SubtasksPayload):
+    conn = get_db()
+    cursor = conn.cursor()
+    cursor.execute("SELECT id FROM tasks WHERE id = ?", (task_id,))
+    if not cursor.fetchone():
+        conn.close()
+        raise HTTPException(status_code=404, detail="Task not found")
+    cursor.execute("UPDATE tasks SET subtasks = ?, updated_at = ? WHERE id = ?", (
+        json.dumps(payload.subtasks), datetime.now().isoformat(), task_id
+    ))
+    conn.commit()
+    conn.close()
+    return {"success": True, "task_id": task_id, "subtasks": payload.subtasks}
 
 @router.post("/{task_id}/toggle-subtask")
 def toggle_subtask(task_id: int, subtask_id: int = Query(...)):
@@ -214,8 +253,19 @@ def handle_replan(payload: ReplanAction):
         raise HTTPException(status_code=400, detail="Unknown replan action")
 
     conn.commit()
+    cursor.execute("SELECT * FROM tasks WHERE id = ?", (task_id,))
+    updated_row = cursor.fetchone()
+    task_dict = dict(updated_row) if updated_row else {}
+    if "subtasks" in task_dict and task_dict["subtasks"]:
+        task_dict["subtasks"] = json.loads(task_dict["subtasks"])
     conn.close()
-    return {"success": True, "task_id": task_id, "action": action}
+    return {
+        "success": True,
+        "task_id": task_id,
+        "action": action,
+        "scheduled_date": task_dict.get("scheduled_date"),
+        "status": task_dict.get("status")
+    }
 
 @router.post("/prioritize-all")
 def run_prioritization():

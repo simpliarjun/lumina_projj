@@ -19,10 +19,14 @@ def get_all_settings():
     return {r["key"]: r["value"] for r in rows}
 
 @router.put("")
-def update_settings(payload: SettingsUpdate):
+@router.post("")
+def update_settings(payload: Dict[str, Any]):
     conn = get_db()
     cursor = conn.cursor()
-    for k, v in payload.settings.items():
+    items = payload.get("settings", payload) if isinstance(payload.get("settings"), dict) else payload
+    for k, v in items.items():
+        if k == "settings":
+            continue
         cursor.execute("""
             INSERT INTO settings (key, value) VALUES (?, ?)
             ON CONFLICT(key) DO UPDATE SET value = excluded.value

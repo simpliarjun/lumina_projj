@@ -72,6 +72,7 @@ def create_document(doc: DocumentCreate):
     return {"success": True, "document_id": doc_id, "chunk_count": len(chunks)}
 
 @router.post("/query")
+@router.post("/search")
 def query_knowledge_base(payload: RAGQueryRequest):
     conn = get_db()
     ensure_chunks_embedded(conn)
