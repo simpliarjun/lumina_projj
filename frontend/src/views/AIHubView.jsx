@@ -1,17 +1,12 @@
 import React, { useState, useEffect } from 'react';
 import { 
-  Activity, 
-  Shield, 
-  MessageSquare, 
   Search, 
-  Sliders, 
-  CheckCircle, 
   AlertTriangle, 
   FileText, 
   Copy, 
   Check, 
-  BrainCircuit,
-  Lock
+  Lock,
+  Plus
 } from 'lucide-react';
 
 export default function AIHubView({ burnoutData, onRefreshBurnout, onInjectTasks }) {
@@ -102,7 +97,7 @@ export default function AIHubView({ burnoutData, onRefreshBurnout, onInjectTasks
     }
   };
 
-  const handleInjectSocraticTasks = async (target) => {
+  const handleInjectSocraticTasks = async () => {
     if (!socraticAnalysis?.decomposed_tasks) return;
     try {
       await fetch('/api/socratic/inject-tasks', {
@@ -110,8 +105,8 @@ export default function AIHubView({ burnoutData, onRefreshBurnout, onInjectTasks
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           tasks: socraticAnalysis.decomposed_tasks,
-          target: target,
-          start_date: "2026-09-04"
+          target: 'timeline',
+          start_date: '2026-09-04'
         })
       });
       setInjectedSuccess(true);
@@ -121,14 +116,14 @@ export default function AIHubView({ burnoutData, onRefreshBurnout, onInjectTasks
     }
   };
 
-  const handleRunToneGuard = async () => {
+  const handleRunTone = async () => {
     if (!draftMessage.trim()) return;
     setToneLoading(true);
     try {
       const res = await fetch('/api/tone/analyze', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ draft_message: draftMessage, client_name: "Helena" })
+        body: JSON.stringify({ draft_message: draftMessage, client_name: "Client Partner" })
       });
       const data = await res.json();
       setToneResult(data);
@@ -139,137 +134,135 @@ export default function AIHubView({ burnoutData, onRefreshBurnout, onInjectTasks
     }
   };
 
-  const handleCopyRewrite = () => {
-    if (toneResult?.suggested_rewrite) {
-      navigator.clipboard.writeText(toneResult.suggested_rewrite);
-      setCopiedRewrite(true);
-      setTimeout(() => setCopiedRewrite(false), 2000);
-    }
+  const handleCopyRewrite = (text) => {
+    navigator.clipboard.writeText(text);
+    setCopiedRewrite(true);
+    setTimeout(() => setCopiedRewrite(false), 2000);
   };
+
+  const riskScore = burnoutData?.risk_score !== undefined ? Math.round(burnoutData.risk_score * 100) : 14;
+  const warningLevel = burnoutData?.warning_level || 'normal';
 
   return (
     <div className="view-content animate-fade-in">
-      {/* Clean Flat Subtabs */}
-      <div style={{
-        display: 'flex',
-        alignItems: 'center',
-        gap: '6px',
-        marginBottom: '20px',
-        borderBottom: '1px solid var(--border-subtle)',
-        paddingBottom: '10px',
-        overflowX: 'auto'
-      }}>
-        {[
-          { id: 'burnout', label: 'Burnout Radar', icon: Activity },
-          { id: 'dprag', label: 'DP-RAG Vault', icon: Lock },
-          { id: 'socratic', label: 'Project Scoper', icon: BrainCircuit },
-          { id: 'tone', label: 'Tone Guard', icon: MessageSquare }
-        ].map(t => {
-          const Icon = t.icon;
-          const active = subTab === t.id;
-          return (
-            <button
-              key={t.id}
-              onClick={() => setSubTab(t.id)}
-              id={`subtab-${t.id}`}
-              style={{
-                display: 'inline-flex',
-                alignItems: 'center',
-                gap: '6px',
-                padding: '6px 12px',
-                borderRadius: 'var(--radius-xs)',
-                fontSize: '12px',
-                fontWeight: '500',
-                background: active ? 'var(--bg-subtle)' : 'transparent',
-                color: active ? '#ffffff' : 'var(--text-secondary)',
-                border: active ? '1px solid var(--border-medium)' : '1px solid transparent',
-                whiteSpace: 'nowrap'
-              }}
-            >
-              <Icon size={14} />
-              <span>{t.label}</span>
-            </button>
-          );
-        })}
+      {/* Header */}
+      <div style={{ marginBottom: 'var(--space-5)' }}>
+        <div style={{ fontSize: 'var(--text-footnote)', fontWeight: '500', color: 'var(--apple-blue)', textTransform: 'uppercase', letterSpacing: '0.04em' }}>
+          Intelligence
+        </div>
+        <h2 style={{ fontSize: 'var(--text-title-1)', fontWeight: '700', letterSpacing: '-0.025em', color: 'var(--label-primary)', marginTop: '2px' }}>
+          Air-Gapped Sovereign AI
+        </h2>
       </div>
 
-      {/* 1. Bi-LSTM BURNOUT RADAR */}
+      {/* Apple UISegmentedControl Tab Bar */}
+      <div className="segmented-control" style={{ marginBottom: 'var(--space-6)' }}>
+        <button
+          className={`segmented-option ${subTab === 'burnout' ? 'active' : ''}`}
+          onClick={() => setSubTab('burnout')}
+        >
+          Fatigue Diagnostics
+        </button>
+        <button
+          className={`segmented-option ${subTab === 'dprag' ? 'active' : ''}`}
+          onClick={() => setSubTab('dprag')}
+        >
+          Differential Privacy RAG
+        </button>
+        <button
+          className={`segmented-option ${subTab === 'socratic' ? 'active' : ''}`}
+          onClick={() => setSubTab('socratic')}
+        >
+          Project Scoping
+        </button>
+        <button
+          className={`segmented-option ${subTab === 'tone' ? 'active' : ''}`}
+          onClick={() => setSubTab('tone')}
+        >
+          Tone Guard
+        </button>
+      </div>
+
+      {/* ---------------------------------------------------------------- */}
+      {/* TAB 1: CONTINUOUS BURNOUT ENGINE (Apple Health Aesthetic)        */}
+      {/* ---------------------------------------------------------------- */}
       {subTab === 'burnout' && (
-        <div className="animate-fade-in">
-          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '16px' }}>
-            <div>
-              <h3 style={{ fontSize: '18px', fontWeight: '600' }}>
-                Continuous Burnout Prediction
-              </h3>
-              <p style={{ fontSize: '12px', color: 'var(--text-secondary)' }}>
-                PyTorch 2-layer Bi-LSTM with rolling 14-day temporal telemetry & SHAP attribution.
-              </p>
-            </div>
-            <button className="btn-secondary" onClick={onRefreshBurnout} style={{ padding: '6px 12px', fontSize: '11px' }}>
-              <span>Recalculate</span>
-            </button>
-          </div>
-
-          <div className="dashboard-grid" style={{ marginBottom: '16px' }}>
-            {/* Risk Card */}
-            <div className="card">
-              <span className="metric-label">Burnout Probability (r)</span>
-              <div style={{ display: 'flex', alignItems: 'baseline', gap: '10px', marginTop: '6px' }}>
-                <div style={{
-                  fontSize: '36px',
-                  fontWeight: '700',
-                  color: burnoutData?.warning_level === 'alert' ? '#ef4444' : burnoutData?.warning_level === 'warning' ? '#f59e0b' : '#10b981'
+        <div>
+          {/* Main Metric Hero Card */}
+          <div className="card" style={{ marginBottom: 'var(--space-5)' }}>
+            <div style={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', marginBottom: 'var(--space-4)' }}>
+              <div>
+                <span className="form-label" style={{ marginBottom: '4px' }}>14-Day Bi-LSTM Prediction</span>
+                <div style={{ 
+                  fontSize: 'var(--text-hero)', 
+                  fontWeight: '700', 
+                  letterSpacing: '-0.03em', 
+                  color: warningLevel === 'alert' ? 'var(--apple-red)' : warningLevel === 'warning' ? 'var(--apple-orange)' : 'var(--apple-blue)' 
                 }}>
-                  {burnoutData?.risk_score !== undefined ? (burnoutData.risk_score * 100).toFixed(1) : '14.0'}%
+                  {riskScore}%
                 </div>
-                <span className="badge-pill" style={{
-                  background: burnoutData?.warning_level === 'alert' ? '#2d1414' : burnoutData?.warning_level === 'warning' ? '#2c2010' : '#0e271f',
-                  color: burnoutData?.warning_level === 'alert' ? '#ef4444' : burnoutData?.warning_level === 'warning' ? '#f59e0b' : '#10b981',
-                  border: '1px solid rgba(255,255,255,0.1)'
-                }}>
-                  {burnoutData?.warning_level || 'Normal'}
-                </span>
+                <div style={{ fontSize: 'var(--text-subheadline)', color: 'var(--label-secondary)', marginTop: '2px' }}>
+                  Current Status: <strong style={{ color: 'var(--label-primary)', textTransform: 'capitalize' }}>{warningLevel}</strong>
+                </div>
               </div>
 
-              <div style={{ marginTop: '10px', fontSize: '12px', lineHeight: '1.5', color: 'var(--text-secondary)' }}>
-                {burnoutData?.natural_language_explanation || "Behavioral patterns indicate stable cognitive workload with regular restorative pauses."}
-              </div>
+              <button 
+                className="btn-secondary" 
+                onClick={onRefreshBurnout} 
+                style={{ fontSize: 'var(--text-caption)' }}
+              >
+                Refresh Inference
+              </button>
             </div>
 
-            {/* Recommendations */}
-            <div className="card">
-              <span className="metric-label">CPL Protocols</span>
-              <ul style={{ marginTop: '10px', listStyle: 'none', display: 'flex', flexDirection: 'column', gap: '8px' }}>
-                {(burnoutData?.recommendations || [
-                  "Schedule 25-minute afternoon cognitive pause",
-                  "Maintain context switch boundaries"
-                ]).map((rec, i) => (
-                  <li key={i} style={{ display: 'flex', alignItems: 'flex-start', gap: '6px', fontSize: '12px', color: 'var(--text-primary)' }}>
-                    <CheckCircle size={13} color="var(--solid-coral)" style={{ flexShrink: 0, marginTop: '2px' }} />
-                    <span>{rec}</span>
-                  </li>
+            {/* 14-Day Trajectory Spark Bar (Apple Health Style) */}
+            <div style={{ marginTop: 'var(--space-4)' }}>
+              <div style={{ fontSize: 'var(--text-caption)', fontWeight: '600', color: 'var(--label-secondary)', marginBottom: 'var(--space-2)' }}>
+                Rolling 14-Day Risk Trajectory
+              </div>
+              <div style={{ display: 'flex', alignItems: 'flex-end', gap: '4px', height: '60px', padding: '4px 0' }}>
+                {(burnoutData?.["14_day_trajectory"] || [12, 14, 15, 14, 13, 16, 15, 17, 18, 16, 15, 14, 15, riskScore]).map((val, i) => (
+                  <div key={i} style={{ flex: 1, display: 'flex', flexDirection: 'column', alignItems: 'center', height: '100%', justifyContent: 'flex-end' }}>
+                    <div style={{
+                      width: '100%',
+                      height: `${Math.max(10, Math.min(100, val))}%`,
+                      backgroundColor: i === 13 ? 'var(--apple-blue)' : 'var(--system-fill-secondary)',
+                      borderRadius: '3px'
+                    }} />
+                    <span style={{ fontSize: '9px', color: 'var(--label-tertiary)', marginTop: '4px' }}>D{i + 1}</span>
+                  </div>
                 ))}
-              </ul>
+              </div>
             </div>
           </div>
 
-          {/* SHAP Feature Attributions Breakdown - Solid Colors */}
-          <div className="card" style={{ marginBottom: '16px' }}>
-            <h4 style={{ fontSize: '14px', fontWeight: '600', marginBottom: '12px' }}>
-              SHAP Feature Attribution (6 Telemetry Features)
-            </h4>
-            <div style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
-              {burnoutData?.attributions && Object.entries(burnoutData.attributions).map(([key, item]) => (
-                <div key={key}>
-                  <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '12px', marginBottom: '3px' }}>
-                    <span style={{ color: 'var(--text-secondary)' }}>{item.label}</span>
-                    <span style={{ fontWeight: '600', color: 'var(--solid-coral)' }}>{item.percentage}%</span>
+          {/* KernelSHAP Attribution Dimension Bars */}
+          <div className="card" style={{ marginBottom: 'var(--space-5)' }}>
+            <div className="card-header">
+              <span className="card-title">Telemetry Attribution Breakdown</span>
+              <span style={{ fontSize: 'var(--text-caption)', color: 'var(--label-secondary)' }}>KernelSHAP</span>
+            </div>
+
+            <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-4)' }}>
+              {(burnoutData?.attributions || [
+                { dimension: "Active Session Length", relative_importance_pct: 32.5, direction: "Elevating Risk" },
+                { dimension: "Post-22:00 Screen Time", relative_importance_pct: 24.1, direction: "Elevating Risk" },
+                { dimension: "Context Switching Frequency", relative_importance_pct: 18.4, direction: "Moderate" },
+                { dimension: "Consecutive High Load Days", relative_importance_pct: 15.0, direction: "Elevating Risk" },
+                { dimension: "Keystroke Jitter Percentile", relative_importance_pct: 10.0, direction: "Normal" }
+              ]).map((attr, idx) => (
+                <div key={idx}>
+                  <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 'var(--text-subheadline)', marginBottom: 'var(--space-1)' }}>
+                    <span style={{ fontWeight: '500', color: 'var(--label-primary)' }}>{attr.dimension}</span>
+                    <span style={{ color: 'var(--label-secondary)', fontVariantNumeric: 'tabular-nums' }}>
+                      {attr.relative_importance_pct}%
+                    </span>
                   </div>
-                  <div style={{ height: '6px', background: 'var(--bg-input)', borderRadius: '3px', overflow: 'hidden' }}>
+                  <div style={{ height: '6px', backgroundColor: 'var(--system-fill)', borderRadius: '3px', overflow: 'hidden' }}>
                     <div style={{
-                      width: `${item.percentage}%`,
                       height: '100%',
-                      background: 'var(--solid-coral)',
+                      width: `${attr.relative_importance_pct}%`,
+                      backgroundColor: idx === 0 ? 'var(--apple-blue)' : idx === 1 ? 'var(--apple-orange)' : 'var(--apple-teal)',
                       borderRadius: '3px'
                     }} />
                   </div>
@@ -278,202 +271,181 @@ export default function AIHubView({ burnoutData, onRefreshBurnout, onInjectTasks
             </div>
           </div>
 
-          {/* 14-Day Trajectory Curve - Solid Flat Bars */}
-          <div className="card" style={{ marginBottom: '16px' }}>
-            <h4 style={{ fontSize: '14px', fontWeight: '600', marginBottom: '10px' }}>
-              14-Day Burnout Trajectory (Figure 5.2)
-            </h4>
-            <div style={{ display: 'flex', alignItems: 'flex-end', height: '110px', gap: '6px', padding: '8px 0' }}>
-              {(burnoutData?.["14_day_trajectory"] || []).map((step, idx) => {
-                const heightPct = Math.max(12, Math.min(100, step.score * 100));
-                const isCritical = step.score >= 0.70;
-                const isWarning = step.score >= 0.50;
-                return (
-                  <div key={idx} style={{ flex: 1, display: 'flex', flexDirection: 'column', alignItems: 'center', height: '100%', justifyContent: 'flex-end' }}>
-                    <div 
-                      title={`Day ${step.day}: ${(step.score * 100).toFixed(1)}%`}
-                      style={{
-                        width: '100%',
-                        height: `${heightPct}%`,
-                        background: isCritical ? '#ef4444' : isWarning ? '#f59e0b' : 'var(--solid-blue)',
-                        borderRadius: '2px'
-                      }} 
-                    />
-                    <span style={{ fontSize: '9px', color: 'var(--text-muted)', marginTop: '4px' }}>
-                      {step.day}
-                    </span>
-                  </div>
-                );
-              })}
-            </div>
-            <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '10px', color: 'var(--text-muted)', borderTop: '1px solid var(--border-subtle)', paddingTop: '6px', marginTop: '4px' }}>
-              <span>Day 1 (Healthy)</span>
-              <span style={{ color: '#f59e0b' }}>Warning (0.50)</span>
-              <span style={{ color: '#ef4444' }}>Alert (0.70)</span>
-              <span>Day 14 (Peak)</span>
-            </div>
-          </div>
-
-          {/* Model Benchmark Table (Table 5.3) */}
+          {/* Natural Language Diagnostic Card */}
           <div className="card">
-            <h4 style={{ fontSize: '14px', fontWeight: '600', marginBottom: '10px' }}>
-              Model Benchmark Performance
-            </h4>
-            <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '12px' }}>
-              <thead>
-                <tr style={{ borderBottom: '1px solid var(--border-subtle)', textAlign: 'left', color: 'var(--text-muted)' }}>
-                  <th style={{ padding: '6px' }}>Model</th>
-                  <th style={{ padding: '6px' }}>F1-Score</th>
-                  <th style={{ padding: '6px' }}>Precision</th>
-                  <th style={{ padding: '6px' }}>Recall</th>
-                  <th style={{ padding: '6px' }}>AUC-ROC</th>
-                </tr>
-              </thead>
-              <tbody>
-                <tr style={{ borderBottom: '1px solid var(--border-subtle)', fontWeight: '600', color: 'var(--solid-coral)' }}>
-                  <td style={{ padding: '8px 6px' }}>Bi-LSTM (Luminia)</td>
-                  <td style={{ padding: '8px 6px' }}>0.91</td>
-                  <td style={{ padding: '8px 6px' }}>0.90</td>
-                  <td style={{ padding: '8px 6px' }}>0.92</td>
-                  <td style={{ padding: '8px 6px' }}>0.91</td>
-                </tr>
-                <tr style={{ borderBottom: '1px solid var(--border-subtle)', color: 'var(--text-secondary)' }}>
-                  <td style={{ padding: '8px 6px' }}>SVM-RBF [4]</td>
-                  <td style={{ padding: '8px 6px' }}>0.84</td>
-                  <td style={{ padding: '8px 6px' }}>0.83</td>
-                  <td style={{ padding: '8px 6px' }}>0.85</td>
-                  <td style={{ padding: '8px 6px' }}>0.84</td>
-                </tr>
-                <tr style={{ color: 'var(--text-muted)' }}>
-                  <td style={{ padding: '8px 6px' }}>Random Forest</td>
-                  <td style={{ padding: '8px 6px' }}>0.79</td>
-                  <td style={{ padding: '8px 6px' }}>0.77</td>
-                  <td style={{ padding: '8px 6px' }}>0.81</td>
-                  <td style={{ padding: '8px 6px' }}>0.79</td>
-                </tr>
-              </tbody>
-            </table>
+            <div className="card-header">
+              <span className="card-title">Sovereign Assessment</span>
+              <span style={{ fontSize: 'var(--text-caption)', color: 'var(--apple-blue)', fontWeight: '600' }}>Air-Gapped</span>
+            </div>
+            <p style={{ fontSize: 'var(--text-callout)', color: 'var(--label-secondary)', lineHeight: '1.5' }}>
+              {burnoutData?.natural_language_explanation || "Continuous monitoring indicates stable cognitive equilibrium. Work patterns align with healthy independent practice boundaries."}
+            </p>
           </div>
         </div>
       )}
 
-      {/* 2. DP-RAG KNOWLEDGE VAULT */}
+      {/* ---------------------------------------------------------------- */}
+      {/* TAB 2: DIFFERENTIALLY PRIVATE RAG (Apple Privacy Console)        */}
+      {/* ---------------------------------------------------------------- */}
       {subTab === 'dprag' && (
-        <div className="animate-fade-in">
-          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '16px' }}>
-            <div>
-              <h3 style={{ fontSize: '18px', fontWeight: '600' }}>
-                DP-RAG Knowledge Vault
-              </h3>
-              <p style={{ fontSize: '12px', color: 'var(--text-secondary)' }}>
-                Differentially private local retrieval using Grislain's Exponential Mechanism.
-              </p>
-            </div>
-
-            <button 
-              className="btn-secondary" 
-              onClick={() => setShowAddDoc(!showAddDoc)}
-              style={{ padding: '6px 10px', fontSize: '11px' }}
-            >
-              <FileText size={13} />
-              <span>{showAddDoc ? 'Close' : 'Add Document'}</span>
-            </button>
-          </div>
-
-          {showAddDoc && (
-            <div className="card" style={{ marginBottom: '16px' }}>
-              <input 
-                type="text" 
-                placeholder="Document Title" 
-                value={newDocTitle} 
-                onChange={e => setNewDocTitle(e.target.value)}
-                style={{ width: '100%', marginBottom: '8px' }}
-              />
-              <textarea 
-                placeholder="Paste confidential text..." 
-                rows={3}
-                value={newDocContent} 
-                onChange={e => setNewDocContent(e.target.value)}
-                style={{ width: '100%', marginBottom: '8px' }}
-              />
-              <button className="btn-primary" onClick={handleCreateDocument}>
-                Store Locally
-              </button>
-            </div>
-          )}
-
-          {/* Epsilon Slider */}
-          <div className="card" style={{ marginBottom: '16px' }}>
-            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '6px' }}>
-              <div style={{ display: 'flex', alignItems: 'center', gap: '6px', fontSize: '13px' }}>
-                <Sliders size={14} color="var(--solid-coral)" />
-                <span>Privacy Parameter (ε):</span>
-                <span style={{ fontWeight: '700', color: 'var(--solid-coral)' }}>{epsilon}</span>
+        <div>
+          {/* Privacy Level Control Card */}
+          <div className="card" style={{ marginBottom: 'var(--space-5)' }}>
+            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 'var(--space-3)' }}>
+              <div>
+                <span className="card-title">Privacy Budget Parameter (&epsilon;)</span>
+                <p className="card-subtitle">Grislain's Exponential Noise Mechanism for Non-Disclosure Protection</p>
               </div>
-              <span className="meta-tag">
-                {epsilon <= 0.5 ? "Ultra-High Privacy" : epsilon <= 1.0 ? "Strong DP (Standard)" : "Permissive"}
+              <span style={{ 
+                fontSize: 'var(--text-headline)', 
+                fontWeight: '700', 
+                color: 'var(--apple-blue)',
+                fontVariantNumeric: 'tabular-nums'
+              }}>
+                &epsilon; = {epsilon}
               </span>
             </div>
 
             <input 
-              type="range" 
-              min="0.5" 
-              max="4.0" 
-              step="0.5" 
-              value={epsilon} 
-              onChange={e => setEpsilon(parseFloat(e.target.value))}
-              style={{ width: '100%', accentColor: 'var(--solid-coral)' }}
+              type="range"
+              min="0.5"
+              max="3.0"
+              step="0.1"
+              value={epsilon}
+              onChange={(e) => setEpsilon(e.target.value)}
+              style={{ width: '100%', accentColor: 'var(--apple-blue)', margin: 'var(--space-3) 0' }}
             />
-          </div>
 
-          {/* Search Query */}
-          <div style={{ display: 'flex', gap: '8px', marginBottom: '16px' }}>
-            <input 
-              type="text" 
-              value={ragQuery} 
-              onChange={e => setRagQuery(e.target.value)} 
-              placeholder="Search local documents..."
-              style={{ flex: 1 }}
-              onKeyDown={e => e.key === 'Enter' && handleRunRAG()}
-            />
-            <button className="btn-primary" onClick={handleRunRAG} disabled={ragLoading}>
-              <Search size={14} />
-              <span>{ragLoading ? 'Searching...' : 'Search'}</span>
-            </button>
-          </div>
-
-          {/* Query Output */}
-          {ragResults && (
-            <div className="card" style={{ marginBottom: '16px', borderLeft: '3px solid var(--solid-coral)' }}>
-              <h4 style={{ fontSize: '13px', fontWeight: '600', marginBottom: '6px', display: 'flex', alignItems: 'center', gap: '6px' }}>
-                <Shield size={14} color="var(--solid-coral)" />
-                <span>Local Synthesized Result</span>
-              </h4>
-              <p style={{ fontSize: '13px', lineHeight: '1.6', whiteSpace: 'pre-line', color: 'var(--text-primary)', marginBottom: '10px' }}>
-                {ragResults.synthesized_answer}
-              </p>
-
-              <div style={{ display: 'flex', gap: '8px', fontSize: '11px', borderTop: '1px solid var(--border-subtle)', paddingTop: '8px' }}>
-                <span className="meta-tag">ε: {ragResults.privacy_stats.epsilon}</span>
-                <span className="meta-tag">Fidelity: {ragResults.privacy_stats.fidelity_to_unperturbed}%</span>
-                <span className="meta-tag" style={{ color: 'var(--solid-green)' }}>Cloud Transit: 0 B</span>
-              </div>
+            <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 'var(--text-caption)', color: 'var(--label-tertiary)' }}>
+              <span>0.5 (Maximum Mathematical Perturbation)</span>
+              <span>1.0 (Recommended Balance)</span>
+              <span>3.0 (Low Perturbation)</span>
             </div>
-          )}
+          </div>
 
-          {/* Documents */}
+          {/* Sovereign Retrieval Query Box */}
+          <div className="card" style={{ marginBottom: 'var(--space-5)' }}>
+            <span className="form-label">Private Knowledge Query</span>
+            <div style={{ display: 'flex', gap: 'var(--space-2)' }}>
+              <input 
+                type="text"
+                value={ragQuery}
+                onChange={(e) => setRagQuery(e.target.value)}
+                placeholder="Ask about client contracts, NDAs, or technical specs..."
+                style={{ flex: 1 }}
+              />
+              <button 
+                className="btn-primary"
+                onClick={handleRunRAG}
+                disabled={ragLoading}
+                style={{ gap: 'var(--space-2)' }}
+              >
+                <Search size={15} strokeWidth={2.2} />
+                <span>{ragLoading ? 'Searching...' : 'Retrieve'}</span>
+              </button>
+            </div>
+
+            {/* Synthesized Output */}
+            {ragResults && (
+              <div style={{ 
+                marginTop: 'var(--space-4)', 
+                padding: 'var(--space-4)', 
+                backgroundColor: 'var(--system-fill)', 
+                borderRadius: 'var(--radius-control)',
+                border: '1px solid var(--separator)'
+              }}>
+                <div style={{ display: 'flex', alignItems: 'center', gap: 'var(--space-2)', marginBottom: 'var(--space-2)' }}>
+                  <Lock size={14} color="var(--apple-green)" strokeWidth={2} />
+                  <span style={{ fontSize: 'var(--text-footnote)', fontWeight: '600', color: 'var(--label-primary)' }}>
+                    Local Private Synthesis
+                  </span>
+                  <span style={{ fontSize: 'var(--text-caption)', color: 'var(--apple-green)', fontWeight: '500' }}>
+                    0 Cloud Bytes Transmitted
+                  </span>
+                </div>
+                <p style={{ fontSize: 'var(--text-callout)', color: 'var(--label-secondary)', lineHeight: '1.5' }}>
+                  {ragResults.synthesized_answer}
+                </p>
+              </div>
+            )}
+          </div>
+
+          {/* Local Documents Repository */}
           <div className="card">
-            <h4 style={{ fontSize: '13px', fontWeight: '600', marginBottom: '8px' }}>
-              Local Documents ({documents.length})
-            </h4>
-            <div style={{ display: 'flex', flexDirection: 'column', gap: '6px' }}>
-              {documents.map(doc => (
-                <div key={doc.id} style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '8px 10px', background: 'var(--bg-input)', borderRadius: 'var(--radius-xs)' }}>
-                  <div style={{ display: 'flex', alignItems: 'center', gap: '6px', fontSize: '12px' }}>
-                    <FileText size={14} color="var(--solid-blue)" />
-                    <span>{doc.title}</span>
+            <div className="card-header">
+              <div>
+                <span className="card-title">Encrypted Document Store</span>
+                <p className="card-subtitle">Stored on-device in local SQLite repository</p>
+              </div>
+              <button 
+                className="btn-secondary" 
+                onClick={() => setShowAddDoc(!showAddDoc)}
+                style={{ fontSize: 'var(--text-caption)' }}
+              >
+                <Plus size={13} />
+                <span>Add NDA Doc</span>
+              </button>
+            </div>
+
+            {showAddDoc && (
+              <div style={{ 
+                marginBottom: 'var(--space-4)', 
+                padding: 'var(--space-4)', 
+                backgroundColor: 'var(--system-fill)', 
+                borderRadius: 'var(--radius-control)' 
+              }}>
+                <input 
+                  type="text" 
+                  placeholder="Document Title (e.g., Client Master Services Agreement)" 
+                  value={newDocTitle} 
+                  onChange={(e) => setNewDocTitle(e.target.value)}
+                  style={{ width: '100%', marginBottom: 'var(--space-2)' }}
+                />
+                <textarea 
+                  rows={3} 
+                  placeholder="Paste confidential agreement or spec content here..." 
+                  value={newDocContent} 
+                  onChange={(e) => setNewDocContent(e.target.value)}
+                  style={{ width: '100%', marginBottom: 'var(--space-3)' }}
+                />
+                <div style={{ display: 'flex', gap: 'var(--space-2)', justifyContent: 'flex-end' }}>
+                  <button className="btn-secondary" onClick={() => setShowAddDoc(false)}>Cancel</button>
+                  <button className="btn-primary" onClick={handleCreateDocument}>Encrypt & Ingest</button>
+                </div>
+              </div>
+            )}
+
+            <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-2)' }}>
+              {documents.map((doc) => (
+                <div key={doc.id} style={{
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'space-between',
+                  padding: 'var(--space-3) var(--space-4)',
+                  backgroundColor: 'var(--system-fill)',
+                  borderRadius: 'var(--radius-control)'
+                }}>
+                  <div style={{ display: 'flex', alignItems: 'center', gap: 'var(--space-3)' }}>
+                    <FileText size={16} color="var(--apple-blue)" strokeWidth={1.8} />
+                    <div>
+                      <div style={{ fontSize: 'var(--text-subheadline)', fontWeight: '600', color: 'var(--label-primary)' }}>
+                        {doc.title}
+                      </div>
+                      <div style={{ fontSize: 'var(--text-caption)', color: 'var(--label-secondary)' }}>
+                        {doc.client_name} • Local Index Active
+                      </div>
+                    </div>
                   </div>
-                  {doc.is_nda ? <span className="meta-tag" style={{ color: 'var(--solid-green)' }}>NDA</span> : null}
+                  <span style={{
+                    fontSize: 'var(--text-caption)',
+                    color: doc.is_nda ? 'var(--apple-orange)' : 'var(--label-secondary)',
+                    backgroundColor: doc.is_nda ? 'var(--apple-orange-subtle)' : 'var(--system-fill)',
+                    padding: '2px 8px',
+                    borderRadius: 'var(--radius-xs)',
+                    fontWeight: '600'
+                  }}>
+                    {doc.is_nda ? 'NDA Restricted' : 'Standard'}
+                  </span>
                 </div>
               ))}
             </div>
@@ -481,104 +453,92 @@ export default function AIHubView({ burnoutData, onRefreshBurnout, onInjectTasks
         </div>
       )}
 
-      {/* 3. SOCRATIC PROJECT SCOPING */}
+      {/* ---------------------------------------------------------------- */}
+      {/* TAB 3: SOCRATIC PROJECT SCOPING AGENT                            */}
+      {/* ---------------------------------------------------------------- */}
       {subTab === 'socratic' && (
-        <div className="animate-fade-in">
-          <div style={{ marginBottom: '16px' }}>
-            <h3 style={{ fontSize: '18px', fontWeight: '600' }}>
-              Socratic Project Scoper
-            </h3>
-            <p style={{ fontSize: '12px', color: 'var(--text-secondary)' }}>
-              Diagnostic brief analysis to prevent scope creep and generate schedule deliverables.
-            </p>
-          </div>
+        <div>
+          <div className="card" style={{ marginBottom: 'var(--space-5)' }}>
+            <span className="card-title">Client Brief Decomposition</span>
+            <p className="card-subtitle">ALIGNAgent-inspired 3-stage scoping agent identifying specification gaps</p>
 
-          <div className="card" style={{ marginBottom: '16px' }}>
             <textarea 
-              rows={3} 
-              value={projectBrief} 
-              onChange={e => setProjectBrief(e.target.value)}
-              placeholder="Paste raw client brief..."
-              style={{ width: '100%', marginBottom: '10px' }}
+              rows={3}
+              value={projectBrief}
+              onChange={(e) => setProjectBrief(e.target.value)}
+              placeholder="Paste raw, unstructured client request or proposal..."
+              style={{ width: '100%', marginTop: 'var(--space-3)', marginBottom: 'var(--space-3)' }}
             />
-            <button className="btn-primary" onClick={handleRunSocratic} disabled={socraticLoading}>
-              <BrainCircuit size={14} />
-              <span>{socraticLoading ? 'Analyzing...' : 'Decompose Brief'}</span>
-            </button>
+
+            <div style={{ display: 'flex', justifyContent: 'flex-end' }}>
+              <button 
+                className="btn-primary"
+                onClick={handleRunSocratic}
+                disabled={socraticLoading}
+              >
+                {socraticLoading ? 'Analyzing Scope...' : 'Decompose Brief'}
+              </button>
+            </div>
           </div>
 
           {socraticAnalysis && (
-            <div className="animate-fade-in">
-              <div className="dashboard-grid" style={{ marginBottom: '16px' }}>
-                <div className="card">
-                  <h4 style={{ fontSize: '13px', fontWeight: '600', color: 'var(--solid-amber)', marginBottom: '6px', display: 'flex', alignItems: 'center', gap: '5px' }}>
-                    <AlertTriangle size={13} />
-                    <span>Missing Specs ({socraticAnalysis.identified_gaps.length})</span>
-                  </h4>
-                  <ul style={{ listStyle: 'none', display: 'flex', flexDirection: 'column', gap: '4px', fontSize: '12px' }}>
-                    {socraticAnalysis.identified_gaps.map((gap, i) => (
-                      <li key={i} style={{ color: 'var(--text-secondary)' }}>• {gap}</li>
-                    ))}
-                  </ul>
-                </div>
-
-                <div className="card">
-                  <h4 style={{ fontSize: '13px', fontWeight: '600', color: 'var(--solid-blue)', marginBottom: '6px', display: 'flex', alignItems: 'center', gap: '5px' }}>
-                    <MessageSquare size={13} />
-                    <span>Clarifications for Client</span>
-                  </h4>
-                  <ul style={{ listStyle: 'none', display: 'flex', flexDirection: 'column', gap: '4px', fontSize: '12px' }}>
-                    {socraticAnalysis.socratic_inquiries.map((q, i) => (
-                      <li key={i} style={{ color: 'var(--text-secondary)' }}>• "{q}"</li>
-                    ))}
-                  </ul>
+            <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-4)' }}>
+              {/* Identified Gaps */}
+              <div className="card">
+                <span className="card-title">Identified Ambiguity & Scope Creep Risks</span>
+                <div style={{ marginTop: 'var(--space-3)', display: 'flex', flexDirection: 'column', gap: 'var(--space-2)' }}>
+                  {socraticAnalysis.identified_gaps?.map((gap, i) => (
+                    <div key={i} style={{
+                      display: 'flex',
+                      alignItems: 'flex-start',
+                      gap: 'var(--space-2)',
+                      fontSize: 'var(--text-subheadline)',
+                      color: 'var(--label-secondary)'
+                    }}>
+                      <AlertTriangle size={15} color="var(--apple-orange)" style={{ flexShrink: 0, marginTop: '2px' }} />
+                      <span>{gap}</span>
+                    </div>
+                  ))}
                 </div>
               </div>
 
+              {/* Decomposed Tasks */}
               <div className="card">
-                <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '12px' }}>
-                  <h4 style={{ fontSize: '14px', fontWeight: '600' }}>
-                    Decomposed Milestones (~{socraticAnalysis.total_estimated_hours}h)
-                  </h4>
-
-                  <div style={{ display: 'flex', gap: '6px' }}>
-                    <button 
-                      className="btn-primary" 
-                      onClick={() => handleInjectSocraticTasks('timeline')}
-                      style={{ padding: '5px 10px', fontSize: '11px' }}
-                    >
-                      <span>Add to Timeline</span>
-                    </button>
-                    <button 
-                      className="btn-secondary" 
-                      onClick={() => handleInjectSocraticTasks('inbox')}
-                      style={{ padding: '5px 10px', fontSize: '11px' }}
-                    >
-                      <span>Send to Inbox</span>
-                    </button>
+                <div className="card-header">
+                  <div>
+                    <span className="card-title">Decomposed Deliverables</span>
+                    <p className="card-subtitle">Synthesized schedule-ready milestones</p>
                   </div>
+                  <button 
+                    className="btn-primary" 
+                    onClick={handleInjectSocraticTasks}
+                    disabled={injectedSuccess}
+                  >
+                    {injectedSuccess ? 'Injected to Schedule ✓' : 'Inject All into Schedule'}
+                  </button>
                 </div>
 
-                {injectedSuccess && (
-                  <div style={{ padding: '6px 10px', background: 'var(--solid-green-subtle)', color: 'var(--solid-green)', borderRadius: 'var(--radius-xs)', marginBottom: '10px', fontSize: '12px' }}>
-                    ✓ Tasks added to schedule.
-                  </div>
-                )}
-
-                <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
-                  {socraticAnalysis.decomposed_tasks.map((task, idx) => (
-                    <div key={idx} style={{ background: 'var(--bg-input)', padding: '10px 12px', borderRadius: 'var(--radius-xs)' }}>
-                      <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '13px', fontWeight: '500', marginBottom: '4px' }}>
-                        <span>{task.title}</span>
-                        <span style={{ color: 'var(--solid-coral)' }}>{task.estimated_hours}h</span>
+                <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-2)' }}>
+                  {socraticAnalysis.decomposed_tasks?.map((t, idx) => (
+                    <div key={idx} style={{
+                      padding: 'var(--space-3) var(--space-4)',
+                      backgroundColor: 'var(--system-fill)',
+                      borderRadius: 'var(--radius-control)',
+                      display: 'flex',
+                      alignItems: 'center',
+                      justifyContent: 'space-between'
+                    }}>
+                      <div>
+                        <div style={{ fontSize: 'var(--text-subheadline)', fontWeight: '600', color: 'var(--label-primary)' }}>
+                          {t.title}
+                        </div>
+                        <div style={{ fontSize: 'var(--text-caption)', color: 'var(--label-secondary)' }}>
+                          Est: {t.estimated_hours}h • Energy: {t.energy_points} EP
+                        </div>
                       </div>
-                      <div style={{ display: 'flex', flexWrap: 'wrap', gap: '4px' }}>
-                        {task.subtasks.map(st => (
-                          <span key={st.id} className="meta-tag">
-                            ☐ {st.title}
-                          </span>
-                        ))}
-                      </div>
+                      <span style={{ fontSize: 'var(--text-caption)', color: 'var(--apple-blue)', fontWeight: '600' }}>
+                        Ready
+                      </span>
                     </div>
                   ))}
                 </div>
@@ -588,89 +548,71 @@ export default function AIHubView({ burnoutData, onRefreshBurnout, onInjectTasks
         </div>
       )}
 
-      {/* 4. EMOTIONAL TONE GUARD */}
+      {/* ---------------------------------------------------------------- */}
+      {/* TAB 4: EMOTIONAL TONE GUARD                                      */}
+      {/* ---------------------------------------------------------------- */}
       {subTab === 'tone' && (
-        <div className="animate-fade-in" style={{ maxWidth: '680px', margin: '0 auto' }}>
-          <div style={{ marginBottom: '16px' }}>
-            <h3 style={{ fontSize: '18px', fontWeight: '600' }}>
-              Emotional Tone Guard
-            </h3>
-            <p style={{ fontSize: '12px', color: 'var(--text-secondary)' }}>
-              Analyzes drafts for friction or frustration and provides calm, boundary-preserving rewrites.
-            </p>
-          </div>
+        <div>
+          <div className="card" style={{ marginBottom: 'var(--space-5)' }}>
+            <span className="card-title">Professional Boundary Preservation</span>
+            <p className="card-subtitle">Detects tension signals and drafts constructive, relationship-protecting rewrites</p>
 
-          <div className="card" style={{ marginBottom: '16px' }}>
             <textarea 
-              rows={3} 
-              value={draftMessage} 
-              onChange={e => setDraftMessage(e.target.value)}
-              placeholder="Type draft message..."
-              style={{ width: '100%', marginBottom: '10px' }}
+              rows={3}
+              value={draftMessage}
+              onChange={(e) => setDraftMessage(e.target.value)}
+              placeholder="Paste email or Slack draft before sending..."
+              style={{ width: '100%', marginTop: 'var(--space-3)', marginBottom: 'var(--space-3)' }}
             />
-            <button className="btn-primary" onClick={handleRunToneGuard} disabled={toneLoading}>
-              <MessageSquare size={14} />
-              <span>{toneLoading ? 'Analyzing...' : 'Analyze & Rewrite'}</span>
-            </button>
+
+            <div style={{ display: 'flex', justifyContent: 'flex-end' }}>
+              <button 
+                className="btn-primary"
+                onClick={handleRunTone}
+                disabled={toneLoading}
+              >
+                {toneLoading ? 'Analyzing...' : 'Analyze Communication'}
+              </button>
+            </div>
           </div>
 
           {toneResult && (
-            <div className="animate-fade-in">
-              <div className="dashboard-grid" style={{ marginBottom: '16px' }}>
-                <div className="card">
-                  <span className="metric-label">Tone Rating</span>
-                  <div style={{
-                    fontSize: '18px',
-                    fontWeight: '700',
-                    marginTop: '4px',
-                    color: toneResult.friction_risk_score > 0.5 ? '#ef4444' : 'var(--solid-green)'
-                  }}>
-                    {toneResult.tone_label}
-                  </div>
-                  <div style={{ fontSize: '11px', color: 'var(--text-muted)', marginTop: '2px' }}>
-                    Risk: {toneResult.escalation_risk}
-                  </div>
-                </div>
-
-                <div className="card">
-                  <span className="metric-label">Signals</span>
-                  <ul style={{ listStyle: 'none', marginTop: '6px', display: 'flex', flexDirection: 'column', gap: '3px', fontSize: '11px', color: 'var(--text-secondary)' }}>
-                    {toneResult.detected_signals.map((s, i) => (
-                      <li key={i}>• {s}</li>
-                    ))}
-                  </ul>
-                </div>
+            <div className="card">
+              <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 'var(--space-4)' }}>
+                <span className="card-title">Recommended Constructive Rewrite</span>
+                <span style={{
+                  fontSize: 'var(--text-caption)',
+                  padding: '3px 8px',
+                  borderRadius: 'var(--radius-xs)',
+                  fontWeight: '600',
+                  color: toneResult.friction_risk_score > 0.4 ? 'var(--apple-orange)' : 'var(--apple-green)',
+                  backgroundColor: toneResult.friction_risk_score > 0.4 ? 'var(--apple-orange-subtle)' : 'var(--apple-green-subtle)'
+                }}>
+                  Friction Index: {Math.round(toneResult.friction_risk_score * 100)}%
+                </span>
               </div>
 
-              {/* Clean Rewrite */}
-              <div className="card" style={{ border: '1px solid rgba(16, 185, 129, 0.3)' }}>
-                <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '8px' }}>
-                  <h4 style={{ fontSize: '13px', fontWeight: '600', color: 'var(--solid-green)' }}>
-                    Suggested Rewrite
-                  </h4>
+              <div style={{
+                padding: 'var(--space-4)',
+                backgroundColor: 'var(--system-fill)',
+                borderRadius: 'var(--radius-control)',
+                fontSize: 'var(--text-callout)',
+                color: 'var(--label-primary)',
+                lineHeight: '1.5',
+                marginBottom: 'var(--space-4)'
+              }}>
+                {toneResult.suggested_rewrite}
+              </div>
 
-                  <button 
-                    className="btn-secondary" 
-                    onClick={handleCopyRewrite}
-                    style={{ padding: '4px 8px', fontSize: '11px' }}
-                  >
-                    {copiedRewrite ? <Check size={12} color="var(--solid-green)" /> : <Copy size={12} />}
-                    <span>{copiedRewrite ? 'Copied' : 'Copy'}</span>
-                  </button>
-                </div>
-
-                <pre style={{
-                  fontFamily: 'inherit',
-                  whiteSpace: 'pre-wrap',
-                  fontSize: '13px',
-                  lineHeight: '1.5',
-                  color: 'var(--text-primary)',
-                  background: 'var(--bg-input)',
-                  padding: '12px',
-                  borderRadius: 'var(--radius-xs)'
-                }}>
-                  {toneResult.suggested_rewrite}
-                </pre>
+              <div style={{ display: 'flex', justifyContent: 'flex-end' }}>
+                <button 
+                  className="btn-secondary"
+                  onClick={() => handleCopyRewrite(toneResult.suggested_rewrite)}
+                  style={{ gap: 'var(--space-2)' }}
+                >
+                  {copiedRewrite ? <Check size={14} color="var(--apple-green)" /> : <Copy size={14} />}
+                  <span>{copiedRewrite ? 'Copied to Clipboard' : 'Copy Rewrite'}</span>
+                </button>
               </div>
             </div>
           )}

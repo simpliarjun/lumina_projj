@@ -48,7 +48,11 @@ export default function FinanceView() {
   };
 
   if (loading) {
-    return <div className="view-content" style={{ fontSize: '13px', color: 'var(--text-muted)' }}>Loading...</div>;
+    return (
+      <div className="view-content" style={{ color: 'var(--label-secondary)', fontSize: 'var(--text-subheadline)' }}>
+        Loading Financial Overview...
+      </div>
+    );
   }
 
   const forecasts = financeData?.monthly_forecasts || [];
@@ -57,160 +61,239 @@ export default function FinanceView() {
 
   return (
     <div className="view-content animate-fade-in" style={{ maxWidth: '780px', margin: '0 auto' }}>
-      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '20px' }}>
+      {/* View Header */}
+      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 'var(--space-5)' }}>
         <div>
-          <h2 style={{ fontSize: '22px', fontWeight: '700', letterSpacing: '-0.02em' }}>
-            Financial Stability
+          <div style={{ fontSize: 'var(--text-footnote)', fontWeight: '500', color: 'var(--apple-blue)', textTransform: 'uppercase', letterSpacing: '0.04em' }}>
+            Stability
+          </div>
+          <h2 style={{ fontSize: 'var(--text-title-1)', fontWeight: '700', letterSpacing: '-0.025em', color: 'var(--label-primary)', marginTop: '2px' }}>
+            Financial & Client Health
           </h2>
-          <p style={{ fontSize: '12px', color: 'var(--text-secondary)' }}>
-            Aligned with UN SDG 8.8 (Economic Stability for Solo Practitioners)
-          </p>
         </div>
 
         <button 
           className="btn-primary" 
           onClick={() => setShowAddClient(!showAddClient)}
-          style={{ padding: '6px 12px', fontSize: '12px' }}
+          style={{ gap: 'var(--space-2)' }}
         >
-          <Plus size={14} />
+          <Plus size={15} strokeWidth={2.2} />
           <span>Add Client</span>
         </button>
       </div>
 
-      {/* Overview Cards */}
-      <div className="dashboard-grid" style={{ marginBottom: '20px' }}>
+      {/* Apple Wallet Style Metric Grid */}
+      <div style={{
+        display: 'grid',
+        gridTemplateColumns: 'repeat(3, 1fr)',
+        gap: 'var(--space-4)',
+        marginBottom: 'var(--space-6)'
+      }}>
+        {/* September Projection */}
         <div className="card">
-          <span className="metric-label">September Projection</span>
-          <div className="metric-value" style={{ color: 'var(--solid-green)' }}>
+          <div style={{ fontSize: 'var(--text-caption)', fontWeight: '500', color: 'var(--label-secondary)' }}>
+            September Projected
+          </div>
+          <div style={{ 
+            fontSize: 'var(--text-title-1)', 
+            fontWeight: '700', 
+            letterSpacing: '-0.025em', 
+            color: 'var(--apple-green)',
+            margin: 'var(--space-1) 0'
+          }}>
             $11,500
           </div>
-          <div style={{ fontSize: '11px', color: 'var(--text-muted)', marginTop: '2px' }}>
-            Target: $9,500 (121%)
+          <div style={{ fontSize: 'var(--text-caption-2)', color: 'var(--label-tertiary)' }}>
+            Target: $9,500 (+21% surplus)
           </div>
         </div>
 
+        {/* Outstanding Invoices */}
         <div className="card">
-          <span className="metric-label">Outstanding Invoices</span>
-          <div className="metric-value" style={{ color: 'var(--solid-amber)' }}>
+          <div style={{ fontSize: 'var(--text-caption)', fontWeight: '500', color: 'var(--label-secondary)' }}>
+            Outstanding Invoices
+          </div>
+          <div style={{ 
+            fontSize: 'var(--text-title-1)', 
+            fontWeight: '700', 
+            letterSpacing: '-0.025em', 
+            color: 'var(--apple-orange)',
+            margin: 'var(--space-1) 0'
+          }}>
             ${outstandingTotal.toLocaleString()}
           </div>
-          <div style={{ fontSize: '11px', color: 'var(--text-muted)', marginTop: '2px' }}>
-            2 client accounts
+          <div style={{ fontSize: 'var(--text-caption-2)', color: 'var(--label-tertiary)' }}>
+            2 client accounts due
           </div>
         </div>
 
+        {/* Pipeline Value */}
         <div className="card">
-          <span className="metric-label">Q4 Pipeline Value</span>
-          <div className="metric-value" style={{ color: 'var(--solid-blue)' }}>
-            $26,000
+          <div style={{ fontSize: 'var(--text-caption)', fontWeight: '500', color: 'var(--label-secondary)' }}>
+            Active Retainers
           </div>
-          <div style={{ fontSize: '11px', color: 'var(--text-muted)', marginTop: '2px' }}>
-            Retainer commitments
+          <div style={{ 
+            fontSize: 'var(--text-title-1)', 
+            fontWeight: '700', 
+            letterSpacing: '-0.025em', 
+            color: 'var(--label-primary)',
+            margin: 'var(--space-1) 0'
+          }}>
+            3 Clients
+          </div>
+          <div style={{ fontSize: 'var(--text-caption-2)', color: 'var(--apple-blue)' }}>
+            Average Rate: $95/hr
           </div>
         </div>
       </div>
 
-      {/* Add Client Form */}
+      {/* Add Client Inline Form */}
       {showAddClient && (
-        <div className="card" style={{ marginBottom: '20px' }}>
-          <h4 style={{ fontSize: '13px', fontWeight: '600', marginBottom: '10px' }}>New Client</h4>
-          <div className="form-row" style={{ marginBottom: '10px' }}>
+        <div className="card" style={{ marginBottom: 'var(--space-6)', backgroundColor: 'var(--system-fill)' }}>
+          <div className="card-title" style={{ marginBottom: 'var(--space-3)' }}>Add Client Account</div>
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: 'var(--space-3)', marginBottom: 'var(--space-3)' }}>
             <input 
               type="text" 
-              placeholder="Client Name" 
+              placeholder="Contact Name" 
               value={newClientName} 
-              onChange={e => setNewClientName(e.target.value)} 
+              onChange={(e) => setNewClientName(e.target.value)} 
             />
             <input 
               type="text" 
               placeholder="Company" 
               value={newClientCompany} 
-              onChange={e => setNewClientCompany(e.target.value)} 
+              onChange={(e) => setNewClientCompany(e.target.value)} 
+            />
+            <input 
+              type="number" 
+              placeholder="Hourly Rate ($)" 
+              value={newClientRate} 
+              onChange={(e) => setNewClientRate(e.target.value)} 
             />
           </div>
-          <div style={{ display: 'flex', gap: '8px', alignItems: 'center' }}>
-            <div style={{ width: '130px' }}>
-              <input 
-                type="number" 
-                placeholder="Rate ($/hr)" 
-                value={newClientRate} 
-                onChange={e => setNewClientRate(e.target.value)} 
-                style={{ width: '100%' }}
-              />
-            </div>
-            <button className="btn-primary" onClick={handleAddClient} style={{ padding: '6px 12px', fontSize: '12px' }}>Save</button>
-            <button className="btn-secondary" onClick={() => setShowAddClient(false)} style={{ padding: '6px 12px', fontSize: '12px' }}>Cancel</button>
+          <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 'var(--space-2)' }}>
+            <button className="btn-secondary" onClick={() => setShowAddClient(false)}>Cancel</button>
+            <button className="btn-primary" onClick={handleAddClient}>Save Client</button>
           </div>
         </div>
       )}
 
-      {/* Monthly Forecast Table */}
-      <div className="card" style={{ marginBottom: '20px' }}>
-        <h4 style={{ fontSize: '14px', fontWeight: '600', marginBottom: '10px' }}>
-          Revenue Projection
-        </h4>
-        <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '12px' }}>
-          <thead>
-            <tr style={{ borderBottom: '1px solid var(--border-subtle)', textAlign: 'left', color: 'var(--text-muted)' }}>
-              <th style={{ padding: '6px' }}>Month</th>
-              <th style={{ padding: '6px' }}>Projected</th>
-              <th style={{ padding: '6px' }}>Target</th>
-              <th style={{ padding: '6px' }}>Actual</th>
-              <th style={{ padding: '6px' }}>Pending</th>
-              <th style={{ padding: '6px' }}>Pipeline</th>
-            </tr>
-          </thead>
-          <tbody>
-            {forecasts.map(fc => (
-              <tr key={fc.month} style={{ borderBottom: '1px solid var(--border-subtle)' }}>
-                <td style={{ padding: '8px 6px', fontWeight: '500' }}>{fc.month}</td>
-                <td style={{ padding: '8px 6px', color: 'var(--solid-green)' }}>${fc.projected_revenue.toLocaleString()}</td>
-                <td style={{ padding: '8px 6px', color: 'var(--text-muted)' }}>${fc.target_revenue.toLocaleString()}</td>
-                <td style={{ padding: '8px 6px' }}>${fc.actual_revenue.toLocaleString()}</td>
-                <td style={{ padding: '8px 6px', color: fc.pending_invoices > 0 ? 'var(--solid-amber)' : 'var(--text-muted)' }}>
-                  ${fc.pending_invoices.toLocaleString()}
-                </td>
-                <td style={{ padding: '8px 6px', color: 'var(--solid-blue)' }}>${fc.pipeline_deals.toLocaleString()}</td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      </div>
+      {/* 6-Month Cashflow Trajectory (Apple Health / Numbers Style Bar Chart) */}
+      <div className="card" style={{ marginBottom: 'var(--space-6)' }}>
+        <div className="card-header">
+          <div>
+            <span className="card-title">Rolling Revenue Trajectory</span>
+            <p className="card-subtitle">Q3–Q4 Forecasted cashflow vs sovereign baseline</p>
+          </div>
+          <span style={{ fontSize: 'var(--text-caption)', color: 'var(--apple-blue)', fontWeight: '600' }}>
+            USD ($)
+          </span>
+        </div>
 
-      {/* Clients */}
-      <div className="card">
-        <h4 style={{ fontSize: '14px', fontWeight: '600', marginBottom: '10px' }}>
-          Clients & Relationship Health
-        </h4>
-
-        <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
-          {clients.map(c => {
-            const healthPct = Math.round((c.relationship_health_score || 0.85) * 100);
+        <div style={{ 
+          display: 'flex', 
+          alignItems: 'flex-end', 
+          gap: 'var(--space-4)', 
+          height: '140px', 
+          padding: 'var(--space-4) 0 var(--space-2) 0',
+          borderBottom: '1px solid var(--separator)'
+        }}>
+          {forecasts.map((fc) => {
+            const heightPct = Math.round((fc.projected_revenue / 15000) * 100);
+            const isCurrent = fc.month === '2026-09';
             return (
-              <div key={c.id} style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '10px 12px', background: 'var(--bg-input)', borderRadius: 'var(--radius-xs)' }}>
-                <div>
-                  <div style={{ fontWeight: '500', fontSize: '13px' }}>{c.name}</div>
-                  <div style={{ fontSize: '11px', color: 'var(--text-muted)' }}>{c.company || 'Direct'} • ${c.hourly_rate}/hr</div>
+              <div key={fc.id} style={{ flex: 1, display: 'flex', flexDirection: 'column', alignItems: 'center', height: '100%', justifyContent: 'flex-end' }}>
+                <div style={{ fontSize: '10px', color: 'var(--label-secondary)', marginBottom: '4px', fontVariantNumeric: 'tabular-nums' }}>
+                  ${(fc.projected_revenue / 1000).toFixed(1)}k
                 </div>
-
-                <div style={{ display: 'flex', alignItems: 'center', gap: '16px' }}>
-                  <div style={{ textAlign: 'right' }}>
-                    <div style={{ fontSize: '10px', color: 'var(--text-muted)' }}>Outstanding</div>
-                    <div style={{ fontWeight: '600', fontSize: '12px', color: c.outstanding_invoices > 0 ? 'var(--solid-amber)' : 'var(--solid-green)' }}>
-                      ${c.outstanding_invoices.toLocaleString()}
-                    </div>
-                  </div>
-
-                  <div style={{ textAlign: 'right' }}>
-                    <div style={{ fontSize: '10px', color: 'var(--text-muted)' }}>Health</div>
-                    <div style={{ fontSize: '12px', fontWeight: '600', color: healthPct > 80 ? 'var(--solid-green)' : 'var(--solid-amber)' }}>
-                      {healthPct}%
-                    </div>
-                  </div>
-                </div>
+                <div style={{
+                  width: '100%',
+                  maxWidth: '36px',
+                  height: `${heightPct}%`,
+                  backgroundColor: isCurrent ? 'var(--apple-blue)' : 'var(--system-fill-secondary)',
+                  borderRadius: '4px 4px 0 0',
+                  transition: 'height var(--transition-base)'
+                }} />
+                <span style={{ 
+                  fontSize: 'var(--text-caption-2)', 
+                  color: isCurrent ? 'var(--label-primary)' : 'var(--label-tertiary)', 
+                  fontWeight: isCurrent ? '700' : '500',
+                  marginTop: '6px' 
+                }}>
+                  {fc.month.slice(5)}
+                </span>
               </div>
             );
           })}
+        </div>
+      </div>
+
+      {/* Client Accounts Table */}
+      <div className="card">
+        <div className="card-header">
+          <span className="card-title">Active Client Relationships</span>
+          <span style={{ fontSize: 'var(--text-caption)', color: 'var(--label-secondary)' }}>
+            {clients.length} Accounts
+          </span>
+        </div>
+
+        <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-2)' }}>
+          {clients.map((c) => (
+            <div key={c.id} style={{
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'space-between',
+              padding: 'var(--space-3) var(--space-4)',
+              backgroundColor: 'var(--system-fill)',
+              borderRadius: 'var(--radius-control)'
+            }}>
+              <div>
+                <div style={{ fontSize: 'var(--text-subheadline)', fontWeight: '600', color: 'var(--label-primary)' }}>
+                  {c.name}
+                </div>
+                <div style={{ fontSize: 'var(--text-caption)', color: 'var(--label-secondary)' }}>
+                  {c.company} • ${c.hourly_rate}/hr
+                </div>
+              </div>
+
+              <div style={{ display: 'flex', alignItems: 'center', gap: 'var(--space-3)' }}>
+                {c.outstanding_invoices > 0 ? (
+                  <span style={{
+                    fontSize: 'var(--text-caption)',
+                    color: 'var(--apple-orange)',
+                    backgroundColor: 'var(--apple-orange-subtle)',
+                    padding: '2px 8px',
+                    borderRadius: 'var(--radius-xs)',
+                    fontWeight: '600'
+                  }}>
+                    Due: ${c.outstanding_invoices.toLocaleString()}
+                  </span>
+                ) : (
+                  <span style={{
+                    fontSize: 'var(--text-caption)',
+                    color: 'var(--apple-green)',
+                    backgroundColor: 'var(--apple-green-subtle)',
+                    padding: '2px 8px',
+                    borderRadius: 'var(--radius-xs)',
+                    fontWeight: '600'
+                  }}>
+                    Paid in Full
+                  </span>
+                )}
+                
+                <span style={{
+                  fontSize: 'var(--text-caption)',
+                  color: 'var(--apple-blue)',
+                  backgroundColor: 'var(--apple-blue-subtle)',
+                  padding: '2px 8px',
+                  borderRadius: 'var(--radius-xs)',
+                  fontWeight: '600'
+                }}>
+                  Health: {Math.round(c.relationship_health_score * 100)}%
+                </span>
+              </div>
+            </div>
+          ))}
         </div>
       </div>
     </div>

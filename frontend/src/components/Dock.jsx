@@ -34,21 +34,22 @@ export default function Dock({ activeTab, setActiveTab, onOpenAddModal, inboxCou
             id={`nav-${item.id}`}
             title={item.label}
           >
-            <div style={{ position: 'relative' }}>
-              <IconComponent size={18} strokeWidth={isActive ? 2.2 : 1.8} />
+            <div style={{ position: 'relative', display: 'flex', alignItems: 'center' }}>
+              <IconComponent size={18} strokeWidth={isActive ? 2.2 : 1.75} />
               {item.badge && (
                 <span style={{
                   position: 'absolute',
-                  top: -3,
-                  right: -7,
-                  background: 'var(--solid-coral)',
-                  color: '#fff',
-                  borderRadius: '10px',
+                  top: -4,
+                  right: -8,
+                  backgroundColor: 'var(--apple-red)',
+                  color: '#FFFFFF',
+                  borderRadius: 'var(--radius-pill)',
                   fontSize: '9px',
                   fontWeight: '700',
                   padding: '1px 4px',
-                  minWidth: '13px',
-                  textAlign: 'center'
+                  minWidth: '14px',
+                  textAlign: 'center',
+                  boxShadow: '0 1px 2px rgba(0,0,0,0.2)'
                 }}>
                   {item.badge}
                 </span>
@@ -59,12 +60,15 @@ export default function Dock({ activeTab, setActiveTab, onOpenAddModal, inboxCou
         );
       })}
 
-      {/* Floating Action Button */}
+      <div className="dock-divider" aria-hidden="true" />
+
+      {/* Quick Add Action */}
       <button 
         className="dock-fab"
         onClick={onOpenAddModal}
         id="btn-quick-add"
-        title="Quick Add"
+        title="Create New Task or Thought"
+        aria-label="New Task"
       >
         <Plus size={20} strokeWidth={2.5} />
       </button>

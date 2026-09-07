@@ -13,7 +13,8 @@ import {
   Zap, 
   Check, 
   Trash2,
-  ListTodo
+  ListTodo,
+  ChevronRight
 } from 'lucide-react';
 
 const ICON_MAP = {
@@ -54,52 +55,86 @@ export default function TimelineView({
 
   return (
     <div className="view-content animate-fade-in">
-      {/* Date Header matching reference tl-1.jpeg */}
-      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '18px' }}>
-        <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
-          <h2 style={{ fontSize: '22px', fontWeight: '700', letterSpacing: '-0.03em' }}>
-            4 September 2026
+      {/* Date Header matching Apple Calendar HIG */}
+      <div style={{ 
+        display: 'flex', 
+        alignItems: 'center', 
+        justifyContent: 'space-between', 
+        marginBottom: 'var(--space-5)' 
+      }}>
+        <div>
+          <div style={{ fontSize: 'var(--text-footnote)', fontWeight: '500', color: 'var(--apple-blue)', textTransform: 'uppercase', letterSpacing: '0.04em' }}>
+            Schedule
+          </div>
+          <h2 style={{ 
+            fontSize: 'var(--text-title-1)', 
+            fontWeight: '700', 
+            letterSpacing: '-0.025em',
+            color: 'var(--label-primary)',
+            marginTop: '2px'
+          }}>
+            Friday, September 4
           </h2>
-          <span style={{ fontSize: '18px', color: 'var(--solid-coral)', fontWeight: '600' }}>›</span>
         </div>
 
         <button 
           onClick={onPrioritize}
           id="btn-xgboost-prioritize"
-          title="Run local XGBoost task ranking"
-          style={{
-            fontSize: '12px',
-            color: 'var(--text-secondary)',
-            display: 'flex',
-            alignItems: 'center',
-            gap: '5px',
-            padding: '6px 10px',
-            borderRadius: 'var(--radius-xs)',
-            background: 'var(--bg-surface)',
-            border: '1px solid var(--border-subtle)'
-          }}
+          className="btn-secondary"
+          title="Compute optimal schedule sequence with CPL energy constraints"
+          style={{ gap: 'var(--space-2)' }}
         >
-          <Zap size={13} color="var(--solid-coral)" />
+          <Zap size={14} color="var(--apple-blue)" strokeWidth={2.2} />
           <span>Prioritize</span>
         </button>
       </div>
 
-      {/* Day Strip (Matching tl-1.jpeg) */}
-      <div className="day-strip">
+      {/* Apple Calendar Style Day Strip */}
+      <div style={{
+        display: 'grid',
+        gridTemplateColumns: 'repeat(7, 1fr)',
+        gap: 'var(--space-2)',
+        marginBottom: 'var(--space-6)',
+        backgroundColor: 'var(--system-card-bg)',
+        padding: 'var(--space-2)',
+        borderRadius: 'var(--radius-card)',
+        border: '1px solid var(--separator)',
+        boxShadow: 'var(--shadow-subtle)'
+      }}>
         {daysOfWeek.map((day) => {
           const isSelected = selectedDay === day.num;
           return (
-            <div
+            <button
               key={day.num}
-              className={`day-pill ${isSelected ? 'active' : ''}`}
               onClick={() => setSelectedDay(day.num)}
+              style={{
+                display: 'flex',
+                flexDirection: 'column',
+                alignItems: 'center',
+                padding: 'var(--space-3) 0',
+                borderRadius: 'var(--radius-control)',
+                backgroundColor: isSelected ? 'var(--apple-blue)' : 'transparent',
+                color: isSelected ? '#FFFFFF' : 'var(--label-secondary)',
+                transition: 'all var(--transition-quick)'
+              }}
             >
-              <span className="day-name">{day.name}</span>
-              <span className="day-num">{day.num}</span>
-              <div className="day-dots">
-                <span className="dot-indicator" />
-              </div>
-            </div>
+              <span style={{ 
+                fontSize: 'var(--text-caption)', 
+                fontWeight: isSelected ? '600' : '500',
+                opacity: isSelected ? 0.9 : 0.7,
+                textTransform: 'uppercase'
+              }}>
+                {day.name}
+              </span>
+              <span style={{ 
+                fontSize: 'var(--text-headline)', 
+                fontWeight: '700', 
+                marginTop: '2px',
+                color: isSelected ? '#FFFFFF' : 'var(--label-primary)'
+              }}>
+                {day.num}
+              </span>
+            </button>
           );
         })}
       </div>
@@ -107,33 +142,38 @@ export default function TimelineView({
       {/* CPL Rest Alert if active */}
       {prioritizationInfo?.cpl_recommendation && (
         <div style={{
-          background: 'var(--solid-blue-subtle)',
-          border: '1px solid rgba(59, 130, 246, 0.2)',
-          borderRadius: 'var(--radius-sm)',
-          padding: '10px 14px',
-          marginBottom: '18px',
+          backgroundColor: 'var(--apple-blue-subtle)',
+          border: '1px solid rgba(0, 113, 227, 0.2)',
+          borderRadius: 'var(--radius-control)',
+          padding: 'var(--space-3) var(--space-4)',
+          marginBottom: 'var(--space-5)',
           display: 'flex',
           alignItems: 'center',
           justifyContent: 'space-between',
-          fontSize: '12px'
+          fontSize: 'var(--text-footnote)'
         }}>
-          <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-            <Coffee size={15} color="var(--solid-blue)" />
-            <span>
-              <strong>CPL Pacing:</strong> Max {prioritizationInfo.cpl_recommendation.max_continuous_work_mins}m focus intervals to prevent cognitive fatigue.
+          <div style={{ display: 'flex', alignItems: 'center', gap: 'var(--space-2)' }}>
+            <Coffee size={15} color="var(--apple-blue)" strokeWidth={2} />
+            <span style={{ color: 'var(--label-primary)' }}>
+              <strong>Computational Rest:</strong> Max {prioritizationInfo.cpl_recommendation.max_continuous_work_mins}m continuous focus epochs.
             </span>
           </div>
-          <span style={{ color: 'var(--solid-blue)', fontWeight: '600', fontSize: '11px' }}>
+          <span style={{ color: 'var(--apple-blue)', fontWeight: '600', fontSize: 'var(--text-caption)' }}>
             {prioritizationInfo.cpl_recommendation.productive_laziness_status}
           </span>
         </div>
       )}
 
-      {/* Vertical Timeline Stream */}
-      <div className="timeline-stream">
+      {/* Vertical Timeline Stream (Apple Reminders Inset List Style) */}
+      <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-3)' }}>
         {scheduledTasks.length === 0 ? (
-          <div style={{ padding: '36px 0', textAlign: 'center', color: 'var(--text-muted)', fontSize: '13px' }}>
-            No tasks scheduled for today. Tap the + button to add one.
+          <div className="card" style={{ textAlign: 'center', padding: 'var(--space-12) var(--space-6)', color: 'var(--label-secondary)' }}>
+            <div style={{ fontSize: 'var(--text-headline)', fontWeight: '600', marginBottom: '4px', color: 'var(--label-primary)' }}>
+              No Scheduled Tasks
+            </div>
+            <p style={{ fontSize: 'var(--text-subheadline)' }}>
+              Your schedule for this day is clear. Tap the + button to add an agenda item.
+            </p>
           </div>
         ) : (
           scheduledTasks.map((task) => {
@@ -144,73 +184,141 @@ export default function TimelineView({
 
             return (
               <React.Fragment key={task.id}>
-                {/* Micro-Pause Rest Block */}
+                {/* Rest Break Interval */}
                 {task.start_time === '14:30' && (
-                  <div className="timeline-pause-entry">
-                    <Coffee size={14} />
-                    <span>Zzz Pause concluded. Onwards!</span>
+                  <div style={{
+                    display: 'flex',
+                    alignItems: 'center',
+                    gap: 'var(--space-2)',
+                    padding: 'var(--space-2) var(--space-4)',
+                    color: 'var(--label-secondary)',
+                    fontSize: 'var(--text-caption)',
+                    fontWeight: '500'
+                  }}>
+                    <Coffee size={13} color="var(--apple-blue)" />
+                    <span>Scheduled Recovery Pause Concluded</span>
                   </div>
                 )}
 
-                <div className="timeline-entry">
-                  {/* Left Time Label */}
-                  <div className="timeline-time">
-                    {task.start_time || '08:00'}
-                  </div>
-
-                  {/* Solid Colored Timeline Node Icon */}
-                  <div 
-                    className="timeline-node-icon"
-                    style={{ background: task.color || 'var(--solid-coral)' }}
+                <div 
+                  className="card"
+                  style={{
+                    display: 'flex',
+                    alignItems: 'center',
+                    gap: 'var(--space-4)',
+                    padding: 'var(--space-4) var(--space-5)',
+                    opacity: isCompleted ? 0.6 : 1,
+                    transition: 'opacity var(--transition-quick)'
+                  }}
+                >
+                  {/* Completion Ring (Apple Reminders Style) */}
+                  <button
+                    className={`completion-check-ring ${isCompleted ? 'checked' : ''}`}
+                    onClick={() => onToggleComplete(task)}
+                    title={isCompleted ? "Mark as incomplete" : "Mark as completed"}
+                    id={`check-task-${task.id}`}
+                    aria-label="Toggle task completion"
                   >
-                    <IconComp size={15} />
+                    {isCompleted && <Check size={12} strokeWidth={3} />}
+                  </button>
+
+                  {/* Task Details */}
+                  <div style={{ flex: 1, minWidth: 0 }}>
+                    <div style={{ display: 'flex', alignItems: 'center', gap: 'var(--space-2)', marginBottom: '2px' }}>
+                      <span style={{
+                        fontSize: 'var(--text-footnote)',
+                        fontWeight: '600',
+                        color: 'var(--label-secondary)',
+                        fontVariantNumeric: 'tabular-nums'
+                      }}>
+                        {task.start_time || '09:00'}
+                      </span>
+                      <span style={{ color: 'var(--separator-opaque)' }}>•</span>
+                      <span style={{ 
+                        fontSize: 'var(--text-headline)', 
+                        fontWeight: '600',
+                        color: 'var(--label-primary)',
+                        textDecoration: isCompleted ? 'line-through' : 'none'
+                      }}>
+                        {task.title}
+                      </span>
+                    </div>
+
+                    {task.description && (
+                      <p style={{ 
+                        fontSize: 'var(--text-subheadline)', 
+                        color: 'var(--label-secondary)', 
+                        marginTop: '2px',
+                        overflow: 'hidden',
+                        textOverflow: 'ellipsis',
+                        whiteSpace: 'nowrap'
+                      }}>
+                        {task.description}
+                      </p>
+                    )}
+
+                    <div style={{ display: 'flex', alignItems: 'center', gap: 'var(--space-2)', marginTop: 'var(--space-2)' }}>
+                      <span style={{
+                        fontSize: 'var(--text-caption)',
+                        color: 'var(--label-secondary)',
+                        backgroundColor: 'var(--system-fill)',
+                        padding: '2px 8px',
+                        borderRadius: 'var(--radius-xs)',
+                        fontWeight: '500'
+                      }}>
+                        {task.category || 'Work'}
+                      </span>
+
+                      {/* Subtasks Progress */}
+                      {subtasks.length > 0 && (
+                        <button 
+                          onClick={() => onOpenSubtasks(task)}
+                          style={{
+                            fontSize: 'var(--text-caption)',
+                            color: 'var(--apple-blue)',
+                            backgroundColor: 'var(--apple-blue-subtle)',
+                            padding: '2px 8px',
+                            borderRadius: 'var(--radius-xs)',
+                            fontWeight: '600',
+                            gap: '3px'
+                          }}
+                          title="View subtasks"
+                        >
+                          <ListTodo size={11} strokeWidth={2} />
+                          <span>{completedSubtasks}/{subtasks.length}</span>
+                          <ChevronRight size={10} />
+                        </button>
+                      )}
+                    </div>
                   </div>
 
-                  {/* Task Card Body */}
-                  <div className={`timeline-card ${isCompleted ? 'completed' : ''}`}>
-                    <div style={{ flex: 1, minWidth: 0 }}>
-                      <div className="task-title">{task.title}</div>
-                      {task.description && (
-                        <div className="task-desc">{task.description}</div>
-                      )}
-                      
-                      <div className="task-meta-tags">
-                        <span className="meta-tag">{task.category}</span>
-                        
-                        {/* Subtasks Progress Badge */}
-                        {subtasks.length > 0 && (
-                          <div 
-                            className="subtask-badge"
-                            onClick={() => onOpenSubtasks(task)}
-                            title="Open subtasks checklist"
-                          >
-                            <ListTodo size={10} style={{ display: 'inline', marginRight: '3px' }} />
-                            <span>{completedSubtasks}/{subtasks.length} ›</span>
-                          </div>
-                        )}
-                      </div>
+                  {/* Right Actions */}
+                  <div style={{ display: 'flex', alignItems: 'center', gap: 'var(--space-2)' }}>
+                    <div style={{
+                      width: '28px',
+                      height: '28px',
+                      borderRadius: '8px',
+                      backgroundColor: 'var(--system-fill)',
+                      display: 'flex',
+                      alignItems: 'center',
+                      justifyContent: 'center',
+                      color: 'var(--label-secondary)'
+                    }}>
+                      <IconComp size={15} strokeWidth={1.8} />
                     </div>
 
-                    {/* Completion Ring on Right */}
-                    <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-                      <button
-                        className={`completion-check-ring ${isCompleted ? 'checked' : ''}`}
-                        onClick={() => onToggleComplete(task)}
-                        title={isCompleted ? "Mark incomplete" : "Mark completed"}
-                        id={`check-task-${task.id}`}
-                      >
-                        {isCompleted && <Check size={12} strokeWidth={3} />}
-                      </button>
-
-                      <button
-                        className="btn-delete-hover"
-                        onClick={() => onDeleteTask(task.id)}
-                        style={{ color: 'var(--text-muted)', padding: '4px', opacity: 0, transition: 'opacity 0.15s' }}
-                        title="Delete task"
-                      >
-                        <Trash2 size={13} />
-                      </button>
-                    </div>
+                    <button
+                      onClick={() => onDeleteTask(task.id)}
+                      style={{ 
+                        color: 'var(--label-tertiary)', 
+                        padding: '6px', 
+                        borderRadius: 'var(--radius-control)' 
+                      }}
+                      title="Delete task"
+                      aria-label="Delete task"
+                    >
+                      <Trash2 size={15} strokeWidth={1.8} />
+                    </button>
                   </div>
                 </div>
               </React.Fragment>

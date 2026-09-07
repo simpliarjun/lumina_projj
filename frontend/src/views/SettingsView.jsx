@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
-import { Bell, Shield, Sliders, Volume2, CheckCircle2 } from 'lucide-react';
+import { Bell, Shield, Moon, Sun, Check, Volume2 } from 'lucide-react';
 
-export default function SettingsView({ settings, onUpdateSettings }) {
+export default function SettingsView({ settings, theme, onToggleTheme, onUpdateSettings }) {
   const [localSettings, setLocalSettings] = useState(settings || {});
   const [savedMessage, setSavedMessage] = useState(false);
 
@@ -33,146 +33,230 @@ export default function SettingsView({ settings, onUpdateSettings }) {
 
   return (
     <div className="view-content animate-fade-in" style={{ maxWidth: '640px', margin: '0 auto' }}>
-      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '18px' }}>
-        <h2 style={{ fontSize: '22px', fontWeight: '700', letterSpacing: '-0.02em' }}>Settings</h2>
+      {/* Header */}
+      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 'var(--space-5)' }}>
+        <div>
+          <div style={{ fontSize: 'var(--text-footnote)', fontWeight: '500', color: 'var(--apple-blue)', textTransform: 'uppercase', letterSpacing: '0.04em' }}>
+            Preferences
+          </div>
+          <h2 style={{ fontSize: 'var(--text-title-1)', fontWeight: '700', letterSpacing: '-0.025em', color: 'var(--label-primary)', marginTop: '2px' }}>
+            System Settings
+          </h2>
+        </div>
+
         {savedMessage && (
-          <span style={{ fontSize: '12px', color: 'var(--solid-green)', display: 'flex', alignItems: 'center', gap: '4px' }}>
-            <CheckCircle2 size={13} /> Saved
+          <span style={{ 
+            fontSize: 'var(--text-caption)', 
+            color: 'var(--apple-green)', 
+            backgroundColor: 'var(--apple-green-subtle)',
+            padding: '4px 10px',
+            borderRadius: 'var(--radius-pill)',
+            fontWeight: '600',
+            display: 'flex',
+            alignItems: 'center',
+            gap: '4px'
+          }}>
+            <Check size={13} strokeWidth={2.5} /> Saved
           </span>
         )}
       </div>
 
-      {/* Notifications (Matching notifications&alerts-1.jpeg) */}
-      <div className="card" style={{ marginBottom: '16px' }}>
-        <div style={{ display: 'flex', alignItems: 'center', gap: '8px', marginBottom: '10px' }}>
-          <Bell size={16} color="var(--solid-coral)" />
-          <h3 style={{ fontSize: '15px', fontWeight: '600' }}>Notifications & Alerts</h3>
-        </div>
-
-        <p style={{ fontSize: '12px', color: 'var(--text-secondary)', marginBottom: '14px' }}>
-          Alerts remind you about upcoming tasks so you don't forget about them.
+      {/* 1. APPEARANCE (Apple iOS Style) */}
+      <div className="card" style={{ marginBottom: 'var(--space-5)' }}>
+        <span className="card-title">Appearance</span>
+        <p className="card-subtitle" style={{ marginBottom: 'var(--space-4)' }}>
+          Choose between signature Apple clean off-white or OLED black elevation
         </p>
 
-        <div style={{ display: 'flex', flexDirection: 'column', gap: '10px', fontSize: '13px' }}>
-          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
-            <span>Enabled on this device</span>
-            <input 
-              type="checkbox" 
-              checked={localSettings.notifications_enabled === 'true'} 
-              onChange={() => handleToggle('notifications_enabled')}
-              style={{ width: '16px', height: '16px', accentColor: 'var(--solid-coral)' }}
-            />
-          </div>
+        <div className="segmented-control">
+          <button
+            className={`segmented-option ${theme === 'light' ? 'active' : ''}`}
+            onClick={() => { if (theme !== 'light') onToggleTheme(); }}
+            style={{ gap: 'var(--space-2)' }}
+          >
+            <Sun size={15} />
+            <span>Light</span>
+          </button>
+          <button
+            className={`segmented-option ${theme === 'dark' ? 'active' : ''}`}
+            onClick={() => { if (theme !== 'dark') onToggleTheme(); }}
+            style={{ gap: 'var(--space-2)' }}
+          >
+            <Moon size={15} />
+            <span>Dark</span>
+          </button>
+        </div>
+      </div>
 
-          <div style={{ borderTop: '1px solid var(--border-subtle)', paddingTop: '10px', display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
-            <span style={{ color: 'var(--text-secondary)' }}>At start of tasks</span>
-            <input 
-              type="checkbox" 
-              checked={localSettings.alert_at_start === 'true'} 
-              onChange={() => handleToggle('alert_at_start')}
-              style={{ width: '15px', height: '15px', accentColor: 'var(--solid-coral)' }}
-            />
-          </div>
+      {/* 2. NOTIFICATIONS & ALERTS (Apple Inset Grouped Table) */}
+      <div className="card" style={{ marginBottom: 'var(--space-5)' }}>
+        <div style={{ display: 'flex', alignItems: 'center', gap: 'var(--space-2)', marginBottom: 'var(--space-3)' }}>
+          <Bell size={16} color="var(--apple-blue)" strokeWidth={2} />
+          <span className="card-title">Notifications & Haptics</span>
+        </div>
 
-          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
-            <span style={{ color: 'var(--text-secondary)' }}>At end of tasks</span>
-            <input 
-              type="checkbox" 
-              checked={localSettings.alert_at_end === 'true'} 
-              onChange={() => handleToggle('alert_at_end')}
-              style={{ width: '15px', height: '15px', accentColor: 'var(--solid-coral)' }}
-            />
-          </div>
-
-          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
-            <span style={{ color: 'var(--text-secondary)' }}>5 minutes before start</span>
-            <input 
-              type="checkbox" 
-              checked={localSettings.alert_5_min_before === 'true'} 
-              onChange={() => handleToggle('alert_5_min_before')}
-              style={{ width: '15px', height: '15px', accentColor: 'var(--solid-coral)' }}
-            />
-          </div>
-
-          <div style={{ borderTop: '1px solid var(--border-subtle)', paddingTop: '10px', display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
-            <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
-              <Volume2 size={14} color="var(--text-muted)" />
-              <span>Alert Sound</span>
+        <div style={{ display: 'flex', flexDirection: 'column' }}>
+          {/* Row 1 */}
+          <div style={{
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'space-between',
+            padding: 'var(--space-3) 0',
+            borderBottom: '1px solid var(--separator)'
+          }}>
+            <div>
+              <div style={{ fontSize: 'var(--text-subheadline)', fontWeight: '500', color: 'var(--label-primary)' }}>
+                Allow Notifications
+              </div>
+              <div style={{ fontSize: 'var(--text-caption)', color: 'var(--label-secondary)' }}>
+                Schedule alerts and focus milestones
+              </div>
             </div>
-            <select 
-              value={localSettings.alert_sound || 'Nudge'} 
-              onChange={e => handleChange('alert_sound', e.target.value)}
-              style={{ padding: '4px 8px', fontSize: '12px' }}
+            <button
+              className={`apple-switch ${localSettings.notifications_enabled === 'true' ? 'checked' : ''}`}
+              onClick={() => handleToggle('notifications_enabled')}
+              aria-label="Allow notifications"
             >
-              <option value="Nudge">Nudge</option>
-              <option value="Chime">Soft Chime</option>
-              <option value="Bell">Bell</option>
-              <option value="Mute">Mute</option>
+              <div className="apple-switch-knob" />
+            </button>
+          </div>
+
+          {/* Row 2 */}
+          <div style={{
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'space-between',
+            padding: 'var(--space-3) 0',
+            borderBottom: '1px solid var(--separator)'
+          }}>
+            <span style={{ fontSize: 'var(--text-subheadline)', color: 'var(--label-primary)' }}>
+              At start of scheduled tasks
+            </span>
+            <button
+              className={`apple-switch ${localSettings.alert_at_start === 'true' ? 'checked' : ''}`}
+              onClick={() => handleToggle('alert_at_start')}
+              aria-label="Alert at start"
+            >
+              <div className="apple-switch-knob" />
+            </button>
+          </div>
+
+          {/* Row 3 */}
+          <div style={{
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'space-between',
+            padding: 'var(--space-3) 0',
+            borderBottom: '1px solid var(--separator)'
+          }}>
+            <span style={{ fontSize: 'var(--text-subheadline)', color: 'var(--label-primary)' }}>
+              5 minutes before focus session
+            </span>
+            <button
+              className={`apple-switch ${localSettings.alert_5_min_before === 'true' ? 'checked' : ''}`}
+              onClick={() => handleToggle('alert_5_min_before')}
+              aria-label="Alert 5 min before"
+            >
+              <div className="apple-switch-knob" />
+            </button>
+          </div>
+
+          {/* Row 4: Sound Picker */}
+          <div style={{
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'space-between',
+            padding: 'var(--space-3) 0'
+          }}>
+            <div style={{ display: 'flex', alignItems: 'center', gap: 'var(--space-2)' }}>
+              <Volume2 size={15} color="var(--label-secondary)" />
+              <span style={{ fontSize: 'var(--text-subheadline)', color: 'var(--label-primary)' }}>
+                Alert Tone
+              </span>
+            </div>
+            <select
+              value={localSettings.alert_sound || 'chime'}
+              onChange={(e) => handleChange('alert_sound', e.target.value)}
+              style={{ fontSize: 'var(--text-caption)', padding: '4px 10px' }}
+            >
+              <option value="chime">Chime (Default)</option>
+              <option value="bell">Electronic Bell</option>
+              <option value="ping">Glass Ping</option>
+              <option value="silent">Silent / Haptic</option>
             </select>
           </div>
         </div>
       </div>
 
-      {/* AI & Chronotype */}
-      <div className="card" style={{ marginBottom: '16px' }}>
-        <div style={{ display: 'flex', alignItems: 'center', gap: '8px', marginBottom: '12px' }}>
-          <Sliders size={16} color="var(--solid-blue)" />
-          <h3 style={{ fontSize: '15px', fontWeight: '600' }}>Inference & Schedule</h3>
-        </div>
+      {/* 3. CHRONOTYPE ENERGY MATCHING */}
+      <div className="card" style={{ marginBottom: 'var(--space-5)' }}>
+        <span className="card-title">Chronotype & Circadian Energy</span>
+        <p className="card-subtitle" style={{ marginBottom: 'var(--space-4)' }}>
+          Aligns task complexity with biological focus windows
+        </p>
 
-        <div style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
-          <div>
-            <span className="form-label">Chronotype Focus Profile</span>
-            <select 
-              value={localSettings.chronotype || 'Morning Lark'} 
-              onChange={e => handleChange('chronotype', e.target.value)}
-              style={{ width: '100%' }}
-            >
-              <option value="Morning Lark (Peak: 08:00 - 13:00)">Morning Lark (Peak: 08:00 - 13:00)</option>
-              <option value="Night Owl (Peak: 17:00 - 22:00)">Night Owl (Peak: 17:00 - 22:00)</option>
-              <option value="Bi-Phasic (Peaks: 10:00 & 19:00)">Bi-Phasic (Peaks: 10:00 & 19:00)</option>
-            </select>
-          </div>
+        <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-2)' }}>
+          {[
+            { id: "Morning Lark", label: "Morning Lark", peak: "Peak cognitive focus: 08:00 – 13:00" },
+            { id: "Third Bird", label: "Third Bird (Balanced)", peak: "Peak cognitive focus: 10:00 – 16:00" },
+            { id: "Night Owl", label: "Night Owl", peak: "Peak cognitive focus: 16:00 – 22:00" }
+          ].map(chrono => {
+            const isSelected = (localSettings.chronotype || "Morning Lark").startsWith(chrono.id);
+            return (
+              <div 
+                key={chrono.id}
+                onClick={() => handleChange('chronotype', chrono.id)}
+                style={{
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'space-between',
+                  padding: 'var(--space-3) var(--space-4)',
+                  backgroundColor: 'var(--system-fill)',
+                  borderRadius: 'var(--radius-control)',
+                  cursor: 'pointer',
+                  border: isSelected ? '1px solid var(--apple-blue)' : '1px solid transparent'
+                }}
+              >
+                <div>
+                  <div style={{ fontSize: 'var(--text-subheadline)', fontWeight: '600', color: 'var(--label-primary)' }}>
+                    {chrono.label}
+                  </div>
+                  <div style={{ fontSize: 'var(--text-caption)', color: 'var(--label-secondary)' }}>
+                    {chrono.peak}
+                  </div>
+                </div>
 
-          <div>
-            <span className="form-label">Differential Privacy (ε)</span>
-            <input 
-              type="number" 
-              step="0.1" 
-              min="0.5" 
-              max="4.0" 
-              value={localSettings.dp_epsilon || '1.0'} 
-              onChange={e => handleChange('dp_epsilon', e.target.value)}
-              style={{ width: '100%' }}
-            />
-          </div>
+                {isSelected && (
+                  <Check size={16} color="var(--apple-blue)" strokeWidth={2.5} />
+                )}
+              </div>
+            );
+          })}
         </div>
       </div>
 
-      {/* Diagnostics */}
+      {/* 4. DIFFERENTIAL PRIVACY & SOVEREIGNTY */}
       <div className="card">
-        <div style={{ display: 'flex', alignItems: 'center', gap: '8px', marginBottom: '12px' }}>
-          <Shield size={16} color="var(--solid-green)" />
-          <h3 style={{ fontSize: '15px', fontWeight: '600' }}>Local Sovereign Runtime</h3>
+        <div style={{ display: 'flex', alignItems: 'center', gap: 'var(--space-2)', marginBottom: 'var(--space-2)' }}>
+          <Shield size={16} color="var(--apple-blue)" strokeWidth={2} />
+          <span className="card-title">Sovereign Privacy Architecture</span>
         </div>
+        <p className="card-subtitle" style={{ marginBottom: 'var(--space-4)' }}>
+          All weights and inference run entirely on device. No telemetry leaves this hardware.
+        </p>
 
-        <div style={{ display: 'flex', flexDirection: 'column', gap: '8px', fontSize: '12px' }}>
-          <div style={{ display: 'flex', justifyContent: 'space-between' }}>
-            <span style={{ color: 'var(--text-secondary)' }}>Execution Environment</span>
-            <span style={{ fontWeight: '500', color: 'var(--solid-green)' }}>100% On-Device</span>
+        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: 'var(--space-3) 0', borderTop: '1px solid var(--separator)' }}>
+          <div>
+            <div style={{ fontSize: 'var(--text-subheadline)', fontWeight: '500', color: 'var(--label-primary)' }}>
+              Differential Privacy Parameter (&epsilon;)
+            </div>
+            <div style={{ fontSize: 'var(--text-caption)', color: 'var(--label-secondary)' }}>
+              Bound for Exponential Mechanism queries
+            </div>
           </div>
-          <div style={{ display: 'flex', justifyContent: 'space-between' }}>
-            <span style={{ color: 'var(--text-secondary)' }}>External Network Calls</span>
-            <span style={{ fontWeight: '500' }}>0 (Air-Gapped)</span>
-          </div>
-          <div style={{ display: 'flex', justifyContent: 'space-between' }}>
-            <span style={{ color: 'var(--text-secondary)' }}>Burnout Model</span>
-            <span style={{ fontWeight: '500' }}>PyTorch 2-Layer Bi-LSTM</span>
-          </div>
-          <div style={{ display: 'flex', justifyContent: 'space-between' }}>
-            <span style={{ color: 'var(--text-secondary)' }}>Relational Persistence</span>
-            <span style={{ fontWeight: '500' }}>SQLite Embedded (`luminia.db`)</span>
-          </div>
+          <span style={{ fontSize: 'var(--text-headline)', fontWeight: '700', color: 'var(--apple-blue)' }}>
+            {localSettings.dp_epsilon || '1.0'}
+          </span>
         </div>
       </div>
     </div>

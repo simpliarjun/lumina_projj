@@ -1,148 +1,187 @@
 import React from 'react';
-import { Inbox, Trash2, Check, ArrowRight } from 'lucide-react';
+import { Inbox, Trash2, Check, ArrowRight, RotateCw } from 'lucide-react';
 
 export default function ReplanView({ tasks, onReplanAction }) {
   const incompleteTasks = tasks.filter(t => t.status === 'scheduled');
 
   return (
-    <div className="view-content animate-fade-in" style={{ maxWidth: '640px', margin: '0 auto' }}>
-      <h2 style={{ fontSize: '22px', fontWeight: '700', marginBottom: '18px', letterSpacing: '-0.02em' }}>
-        Replan
-      </h2>
-
-      {/* Hero Guidance Card matching replan-1.jpeg */}
-      <div className="card" style={{ marginBottom: '24px', textAlign: 'center', padding: '28px 20px' }}>
-        {/* Solid Capsule Graphic from replan-1.jpeg */}
-        <div style={{
-          width: '160px',
-          height: '40px',
-          borderRadius: '20px',
-          margin: '0 auto 16px auto',
-          display: 'flex',
-          overflow: 'hidden',
-          border: '1px solid var(--border-medium)'
-        }}>
-          <div style={{ flex: 1, background: 'var(--solid-blue)', display: 'flex', alignItems: 'center', justifyContent: 'center', color: '#fff' }}>
-            <Inbox size={16} />
-          </div>
-          <div style={{ flex: 1, background: 'var(--solid-green)', display: 'flex', alignItems: 'center', justifyContent: 'center', color: '#fff' }}>
-            <Check size={16} strokeWidth={3} />
-          </div>
+    <div className="view-content animate-fade-in" style={{ maxWidth: '680px', margin: '0 auto' }}>
+      {/* Header */}
+      <div style={{ marginBottom: 'var(--space-5)' }}>
+        <div style={{ fontSize: 'var(--text-footnote)', fontWeight: '500', color: 'var(--apple-blue)', textTransform: 'uppercase', letterSpacing: '0.04em' }}>
+          Triage
         </div>
+        <h2 style={{ fontSize: 'var(--text-title-1)', fontWeight: '700', letterSpacing: '-0.025em', color: 'var(--label-primary)', marginTop: '2px' }}>
+          Schedule Review & Replan
+        </h2>
+      </div>
 
-        <p style={{ color: 'var(--text-secondary)', fontSize: '13px', maxWidth: '420px', margin: '0 auto 16px auto', lineHeight: '1.5' }}>
-          Every day, go through your incomplete tasks and decide how to handle each one.
+      {/* Instructional Overview Card */}
+      <div className="card" style={{ marginBottom: 'var(--space-6)' }}>
+        <div style={{ display: 'flex', alignItems: 'center', gap: 'var(--space-3)', marginBottom: 'var(--space-2)' }}>
+          <RotateCw size={18} color="var(--apple-blue)" strokeWidth={2.2} />
+          <span className="card-title">Daily Workload Adjustment</span>
+        </div>
+        <p style={{ fontSize: 'var(--text-callout)', color: 'var(--label-secondary)', lineHeight: '1.45' }}>
+          Review pending agenda items from your previous schedule and decide whether to reschedule them, return them to your inbox queue, or mark them as completed.
         </p>
 
-        {/* Legend from replan-1.jpeg */}
+        {/* Legend / Action Guide */}
         <div style={{
           display: 'grid',
           gridTemplateColumns: 'repeat(4, 1fr)',
-          gap: '8px',
-          background: 'var(--bg-input)',
-          padding: '12px',
-          borderRadius: 'var(--radius-sm)',
-          fontSize: '11px'
+          gap: 'var(--space-2)',
+          marginTop: 'var(--space-4)',
+          paddingTop: 'var(--space-3)',
+          borderTop: '1px solid var(--separator)'
         }}>
-          <div style={{ display: 'flex', alignItems: 'center', gap: '4px', color: 'var(--text-secondary)' }}>
-            <Inbox size={13} color="var(--solid-blue)" />
-            <span>Inbox</span>
+          <div style={{ display: 'flex', alignItems: 'center', gap: 'var(--space-2)', fontSize: 'var(--text-caption)' }}>
+            <Inbox size={13} color="var(--apple-blue)" strokeWidth={2} />
+            <span style={{ color: 'var(--label-secondary)' }}>Inbox</span>
           </div>
-          <div style={{ display: 'flex', alignItems: 'center', gap: '4px', color: 'var(--text-secondary)' }}>
-            <ArrowRight size={13} color="var(--solid-amber)" />
-            <span>Reschedule</span>
+          <div style={{ display: 'flex', alignItems: 'center', gap: 'var(--space-2)', fontSize: 'var(--text-caption)' }}>
+            <ArrowRight size={13} color="var(--apple-orange)" strokeWidth={2} />
+            <span style={{ color: 'var(--label-secondary)' }}>Reschedule</span>
           </div>
-          <div style={{ display: 'flex', alignItems: 'center', gap: '4px', color: 'var(--text-secondary)' }}>
-            <Trash2 size={13} color="#ef4444" />
-            <span>Delete</span>
+          <div style={{ display: 'flex', alignItems: 'center', gap: 'var(--space-2)', fontSize: 'var(--text-caption)' }}>
+            <Trash2 size={13} color="var(--apple-red)" strokeWidth={2} />
+            <span style={{ color: 'var(--label-secondary)' }}>Delete</span>
           </div>
-          <div style={{ display: 'flex', alignItems: 'center', gap: '4px', color: 'var(--text-secondary)' }}>
-            <Check size={13} color="var(--solid-green)" strokeWidth={3} />
-            <span>Complete</span>
+          <div style={{ display: 'flex', alignItems: 'center', gap: 'var(--space-2)', fontSize: 'var(--text-caption)' }}>
+            <Check size={13} color="var(--apple-green)" strokeWidth={2.5} />
+            <span style={{ color: 'var(--label-secondary)' }}>Complete</span>
           </div>
         </div>
       </div>
 
-      {/* Triage Queue */}
+      {/* Task Queue */}
       <div>
-        <div style={{ fontSize: '11px', fontWeight: '600', color: 'var(--text-muted)', marginBottom: '10px', textTransform: 'uppercase', letterSpacing: '0.5px' }}>
-          Pending Tasks ({incompleteTasks.length})
+        <div style={{ 
+          fontSize: 'var(--text-caption)', 
+          fontWeight: '600', 
+          color: 'var(--label-secondary)', 
+          marginBottom: 'var(--space-3)', 
+          textTransform: 'uppercase', 
+          letterSpacing: '0.04em' 
+        }}>
+          Incomplete Agenda Items ({incompleteTasks.length})
         </div>
 
         {incompleteTasks.length === 0 ? (
-          <div className="card" style={{ textAlign: 'center', padding: '32px', color: 'var(--text-muted)', fontSize: '13px' }}>
-            All tasks have been triaged! Your schedule is clear.
+          <div className="card" style={{ textAlign: 'center', padding: 'var(--space-10) var(--space-4)', color: 'var(--label-secondary)' }}>
+            <div style={{ fontSize: 'var(--text-headline)', fontWeight: '600', color: 'var(--label-primary)', marginBottom: '4px' }}>
+              All Caught Up
+            </div>
+            <p style={{ fontSize: 'var(--text-subheadline)' }}>
+              No tasks require triage. Your schedule is up to date.
+            </p>
           </div>
         ) : (
-          incompleteTasks.map((task) => (
-            <div 
-              key={task.id}
-              className="card"
-              style={{ marginBottom: '10px', padding: '14px 16px' }}
-            >
-              <div style={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', marginBottom: '10px' }}>
-                <div>
-                  <h4 style={{ fontSize: '14px', fontWeight: '600', marginBottom: '2px' }}>
-                    {task.title}
-                  </h4>
-                  <div style={{ fontSize: '11px', color: 'var(--text-muted)' }}>
-                    {task.start_time || '09:00'} • {task.duration_minutes || 30}m
+          <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-3)' }}>
+            {incompleteTasks.map((task) => (
+              <div 
+                key={task.id}
+                className="card"
+                style={{ padding: 'var(--space-4) var(--space-5)' }}
+              >
+                <div style={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', marginBottom: 'var(--space-3)' }}>
+                  <div>
+                    <h4 style={{ 
+                      fontSize: 'var(--text-headline)', 
+                      fontWeight: '600', 
+                      marginBottom: '2px',
+                      color: 'var(--label-primary)' 
+                    }}>
+                      {task.title}
+                    </h4>
+                    <div style={{ fontSize: 'var(--text-caption)', color: 'var(--label-secondary)' }}>
+                      Scheduled: {task.start_time || '09:00'} • Duration: {task.duration_minutes || 30}m
+                    </div>
                   </div>
+
+                  <span style={{
+                    fontSize: 'var(--text-caption)',
+                    color: 'var(--label-secondary)',
+                    backgroundColor: 'var(--system-fill)',
+                    padding: '2px 8px',
+                    borderRadius: 'var(--radius-xs)',
+                    fontWeight: '500'
+                  }}>
+                    {task.category || 'General'}
+                  </span>
                 </div>
 
-                <span className="meta-tag">{task.category}</span>
+                {/* Restrained Apple Action Buttons */}
+                <div style={{
+                  display: 'grid',
+                  gridTemplateColumns: 'repeat(4, 1fr)',
+                  gap: 'var(--space-2)',
+                  borderTop: '1px solid var(--separator)',
+                  paddingTop: 'var(--space-3)'
+                }}>
+                  <button
+                    className="btn-secondary"
+                    onClick={() => onReplanAction(task.id, 'move_to_inbox')}
+                    style={{ 
+                      fontSize: 'var(--text-caption)', 
+                      padding: '6px 8px',
+                      gap: 'var(--space-1)',
+                      color: 'var(--apple-blue)'
+                    }}
+                    title="Send to Inbox"
+                  >
+                    <Inbox size={13} strokeWidth={2} />
+                    <span>To Inbox</span>
+                  </button>
+
+                  <button
+                    className="btn-secondary"
+                    onClick={() => onReplanAction(task.id, 'reschedule', '2026-09-05', '10:00')}
+                    style={{ 
+                      fontSize: 'var(--text-caption)', 
+                      padding: '6px 8px',
+                      gap: 'var(--space-1)',
+                      color: 'var(--apple-orange)'
+                    }}
+                    title="Reschedule for tomorrow"
+                  >
+                    <ArrowRight size={13} strokeWidth={2} />
+                    <span>Tomorrow</span>
+                  </button>
+
+                  <button
+                    className="btn-secondary"
+                    onClick={() => onReplanAction(task.id, 'delete')}
+                    style={{ 
+                      fontSize: 'var(--text-caption)', 
+                      padding: '6px 8px',
+                      gap: 'var(--space-1)',
+                      color: 'var(--apple-red)'
+                    }}
+                    title="Delete task"
+                  >
+                    <Trash2 size={13} strokeWidth={2} />
+                    <span>Delete</span>
+                  </button>
+
+                  <button
+                    className="btn-secondary"
+                    onClick={() => onReplanAction(task.id, 'complete')}
+                    style={{ 
+                      fontSize: 'var(--text-caption)', 
+                      padding: '6px 8px',
+                      gap: 'var(--space-1)',
+                      color: 'var(--apple-green)'
+                    }}
+                    title="Mark as completed"
+                  >
+                    <Check size={13} strokeWidth={2.5} />
+                    <span>Done</span>
+                  </button>
+                </div>
               </div>
-
-              {/* Minimal Flat Action Buttons */}
-              <div style={{
-                display: 'grid',
-                gridTemplateColumns: 'repeat(4, 1fr)',
-                gap: '6px',
-                borderTop: '1px solid var(--border-subtle)',
-                paddingTop: '10px'
-              }}>
-                <button
-                  className="btn-secondary"
-                  onClick={() => onReplanAction(task.id, 'move_to_inbox')}
-                  style={{ justifyContent: 'center', fontSize: '11px', padding: '6px' }}
-                  title="Move to Inbox"
-                >
-                  <Inbox size={12} color="var(--solid-blue)" />
-                  <span>Inbox</span>
-                </button>
-
-                <button
-                  className="btn-secondary"
-                  onClick={() => onReplanAction(task.id, 'reschedule', '2026-09-05', '10:00')}
-                  style={{ justifyContent: 'center', fontSize: '11px', padding: '6px' }}
-                  title="Reschedule to Tomorrow"
-                >
-                  <ArrowRight size={12} color="var(--solid-amber)" />
-                  <span>Reschedule</span>
-                </button>
-
-                <button
-                  className="btn-secondary"
-                  onClick={() => onReplanAction(task.id, 'delete')}
-                  style={{ justifyContent: 'center', fontSize: '11px', padding: '6px', color: '#ef4444' }}
-                  title="Delete"
-                >
-                  <Trash2 size={12} />
-                  <span>Delete</span>
-                </button>
-
-                <button
-                  className="btn-secondary"
-                  onClick={() => onReplanAction(task.id, 'complete')}
-                  style={{ justifyContent: 'center', fontSize: '11px', padding: '6px', color: 'var(--solid-green)' }}
-                  title="Complete"
-                >
-                  <Check size={12} strokeWidth={3} />
-                  <span>Done</span>
-                </button>
-              </div>
-            </div>
-          ))
+            ))}
+          </div>
         )}
       </div>
     </div>

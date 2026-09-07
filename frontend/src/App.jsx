@@ -18,15 +18,34 @@ export default function App() {
   const [settings, setSettings] = useState({});
   const [prioritizationInfo, setPrioritizationInfo] = useState(null);
 
+  // Apple HIG Theme System: 'light' | 'dark'
+  const [theme, setTheme] = useState(() => {
+    const saved = localStorage.getItem('luminia_theme');
+    if (saved === 'light' || saved === 'dark') return saved;
+    if (typeof window !== 'undefined' && window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches) {
+      return 'dark';
+    }
+    return 'light'; // Default to signature Apple clean off-white (#F5F5F7)
+  });
+
+  useEffect(() => {
+    document.documentElement.setAttribute('data-theme', theme);
+    localStorage.setItem('luminia_theme', theme);
+  }, [theme]);
+
+  const toggleTheme = () => {
+    setTheme(prev => (prev === 'light' ? 'dark' : 'light'));
+  };
+
   // Modals
   const [isAddModalOpen, setIsAddModalOpen] = useState(false);
   const [addModalDefaultStatus, setAddModalDefaultStatus] = useState('scheduled');
   const [activeSubtasksTask, setActiveSubtasksTask] = useState(null);
 
-  // Energy
+  // Energy limit
   const [energyLimit, setEnergyLimit] = useState(20);
 
-  // Load initial application state
+  // Load initial sovereign state
   const loadTasks = async () => {
     try {
       const res = await fetch('/api/tasks');
@@ -229,14 +248,15 @@ export default function App() {
 
   return (
     <div className="app-container">
-      {/* Top Header with Status Indicators */}
+      {/* Apple Translucent Navigation Bar */}
       <Header 
-        activeTab={activeTab}
+        theme={theme}
+        onToggleTheme={toggleTheme}
         energyData={{ used: Math.max(0, energyUsed), limit: energyLimit }}
         burnoutData={burnoutData}
       />
 
-      {/* Main Active View */}
+      {/* Main View Area */}
       <main style={{ flex: 1 }}>
         {activeTab === 'timeline' && (
           <TimelineView 
@@ -288,12 +308,14 @@ export default function App() {
         {activeTab === 'settings' && (
           <SettingsView 
             settings={settings}
+            theme={theme}
+            onToggleTheme={toggleTheme}
             onUpdateSettings={handleUpdateSettings}
           />
         )}
       </main>
 
-      {/* Persistent Bottom Dock Navigation */}
+      {/* Persistent Bottom Floating Dock */}
       <Dock 
         activeTab={activeTab}
         setActiveTab={setActiveTab}
@@ -301,7 +323,7 @@ export default function App() {
         inboxCount={inboxTasks.length}
       />
 
-      {/* Create / Capture Task Modal */}
+      {/* Apple Sheet Task Creation Modal */}
       <TaskModal 
         isOpen={isAddModalOpen}
         onClose={() => setIsAddModalOpen(false)}
@@ -309,7 +331,7 @@ export default function App() {
         defaultStatus={addModalDefaultStatus}
       />
 
-      {/* Subtasks Checklist Modal */}
+      {/* Apple Sheet Subtasks Modal */}
       <SubtasksModal 
         isOpen={Boolean(activeSubtasksTask)}
         onClose={() => setActiveSubtasksTask(null)}
