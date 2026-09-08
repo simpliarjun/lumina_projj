@@ -1,5 +1,5 @@
 from fastapi import APIRouter
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 from typing import Optional, List, Dict, Any
 from datetime import datetime, timedelta
 import json
@@ -11,18 +11,18 @@ from ..ai.task_prioritizer import task_prioritizer
 router = APIRouter(prefix="/api/socratic", tags=["socratic"])
 
 class BriefRequest(BaseModel):
-    project_brief: Optional[str] = None
-    brief_text: Optional[str] = None
+    project_brief: Optional[str] = Field(None, max_length=50000)
+    brief_text: Optional[str] = Field(None, max_length=50000)
 
 class ClarifyRequest(BaseModel):
-    brief_text: Optional[str] = ""
-    project_brief: Optional[str] = ""
+    brief_text: Optional[str] = Field("", max_length=50000)
+    project_brief: Optional[str] = Field("", max_length=50000)
     answers: Optional[Dict[str, Any]] = {}
 
 class InjectTasksRequest(BaseModel):
-    tasks: List[Dict[str, Any]]
-    target: Optional[str] = "timeline" # "timeline" or "inbox"
-    start_date: Optional[str] = "2026-09-04"
+    tasks: List[Dict[str, Any]] = Field(..., max_length=100)
+    target: Optional[str] = Field("timeline", pattern="^(timeline|inbox)$")
+    start_date: Optional[str] = Field("2026-09-04", max_length=20)
 
 @router.post("/decompose")
 @router.post("/analyze")

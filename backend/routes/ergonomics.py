@@ -1,5 +1,5 @@
 from fastapi import APIRouter
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 from typing import Optional
 
 from ..ai.ergonomics import ergonomic_monitor
@@ -7,7 +7,7 @@ from ..ai.ergonomics import ergonomic_monitor
 router = APIRouter(prefix="/api/ergonomics", tags=["ergonomics"])
 
 class FramePayload(BaseModel):
-    image_base64: Optional[str] = None
+    image_base64: Optional[str] = Field(None, max_length=5000000)
 
 @router.post("/analyze-frame")
 def analyze_frame(payload: FramePayload):

@@ -359,3 +359,144 @@ def test_ergonomics_api():
     res_data = frame_res.json()
     assert "tilt_angle_degrees" in res_data
     assert "distance_status" in res_data
+
+# ---------------------------------------------------------
+# 9. Defensive Security, Input Validation & GDPR Bounds
+# ---------------------------------------------------------
+def test_security_cors_policy():
+    """Verify CORS policy restricts arbitrary untrusted origins."""
+    res = client.options("/api/tasks", headers={
+        "Origin": "https://evil-untrusted-cloud-tracker.com",
+        "Access-Control-Request-Method": "GET"
+    })
+    # Untrusted origin should not receive Access-Control-Allow-Origin: https://evil-untrusted-cloud-tracker.com
+    assert res.headers.get("access-control-allow-origin") != "https://evil-untrusted-cloud-tracker.com"
+
+def test_security_sql_injection_defense():
+    """Verify tasks update route safely handles unexpected / malicious key injections."""
+    # Create task to update
+    task_res = client.post("/api/tasks", json={"title": "Target Task for Injection Test"})
+    task_id = task_res.json()["id"]
+
+    # Attempt updating with an unauthorized SQL injection column
+    update_res = client.put(f"/api/tasks/{task_id}", json={
+        "title": "Clean Title",
+        "non_existent_column; DROP TABLE tasks; --": "malicious"
+    })
+    assert update_res.status_code == 200
+    updated = update_res.json()
+    assert updated["title"] == "Clean Title"
+
+    # Verify tasks table is intact
+    check_res = client.get(f"/api/tasks")
+    assert check_res.status_code == 200
+    assert any(t["id"] == task_id for t in check_res.json())
+
+def test_security_rag_query_bounds():
+    """Verify DP-RAG endpoint enforces strict bounds on epsilon and query length."""
+    # Negative epsilon must be rejected
+    neg_eps = client.post("/api/rag/query", json={
+        "query": "What is the policy?",
+        "epsilon": -1.0
+    })
+    assert neg_eps.status_code == 422
+
+    # Epsilon = 0 must be rejected (would cause divide by zero)
+    zero_eps = client.post("/api/rag/query", json={
+        "query": "What is the policy?",
+        "epsilon": 0.0
+    })
+    assert zero_eps.status_code == 422
+
+    # Empty query must be rejected
+    empty_q = client.post("/api/rag/query", json={
+        "query": "",
+        "epsilon": 1.0
+    })
+    assert empty_q.status_code == 422
+
+def test_security_burnout_telemetry_bounds():
+    """Verify telemetry ingestion rejects out-of-bounds metrics and invalid dates."""
+    # Impossible hours (> 24) must be rejected
+    invalid_hours = client.post("/api/burnout/telemetry", json={
+        "date": "2026-09-08",
+        "active_session_hours": 35.0,
+        "context_switch_frequency": 12.0,
+        "post_22_session_incidence": 0.0,
+        "weekend_work": 0,
+        "consecutive_high_load_days": 1,
+        "keystroke_velocity_percentile": 75.0
+    })
+    assert invalid_hours.status_code == 422
+
+    # Negative hours must be rejected
+    neg_hours = client.post("/api/burnout/telemetry", json={
+        "date": "2026-09-08",
+        "active_session_hours": -5.0,
+        "context_switch_frequency": 12.0,
+        "post_22_session_incidence": 0.0,
+        "weekend_work": 0,
+        "consecutive_high_load_days": 1,
+        "keystroke_velocity_percentile": 75.0
+    })
+    assert neg_hours.status_code == 422
+
+    # Malformed date format must be rejected
+    invalid_date = client.post("/api/burnout/telemetry", json={
+        "date": "08/09/2026",
+        "active_session_hours": 8.0,
+        "context_switch_frequency": 12.0,
+        "post_22_session_incidence": 0.0,
+        "weekend_work": 0,
+        "consecutive_high_load_days": 1,
+        "keystroke_velocity_percentile": 75.0
+    })
+    assert invalid_date.status_code == 422
+
+def test_security_gdpr_right_to_erasure():
+    """Verify right-to-erasure deletion of sensitive documents and client records."""
+    # Create and delete document
+    doc_res = client.post("/api/rag/documents", json={
+        "title": "Temporary Sensitive NDA",
+        "client_name": "Temporary Client",
+        "is_nda": 1,
+        "content": "Secret intellectual property to be erased."
+    })
+    doc_id = doc_res.json()["document_id"]
+
+    del_doc = client.delete(f"/api/rag/documents/{doc_id}")
+    assert del_doc.status_code == 200
+    assert del_doc.json()["deleted_id"] == doc_id
+
+    # Verify subsequent delete returns 404
+    del_again = client.delete(f"/api/rag/documents/{doc_id}")
+    assert del_again.status_code == 404
+
+    # Create and delete client
+    client_res = client.post("/api/finance/clients", json={
+        "name": "Erasure Subject",
+        "company": "Subject Corp",
+        "email": "subject@example.com"
+    })
+    c_id = client_res.json()["client_id"]
+
+    del_client = client.delete(f"/api/finance/clients/{c_id}")
+    assert del_client.status_code == 200
+    assert del_client.json()["deleted_id"] == c_id
+
+    # Verify subsequent delete returns 404
+    del_client_again = client.delete(f"/api/finance/clients/{c_id}")
+    assert del_client_again.status_code == 404
+
+def test_security_replan_action_whitelist():
+    """Verify replan endpoint strictly validates action parameter."""
+    task_res = client.post("/api/tasks", json={"title": "Replan Action Security Test"})
+    task_id = task_res.json()["id"]
+
+    # Invalid action string must be rejected
+    invalid_action = client.post("/api/tasks/replan", json={
+        "task_id": task_id,
+        "action": "unauthorized_arbitrary_eval_action"
+    })
+    assert invalid_action.status_code == 422
+

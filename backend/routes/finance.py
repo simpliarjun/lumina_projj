@@ -1,5 +1,5 @@
-from fastapi import APIRouter
-from pydantic import BaseModel
+from fastapi import APIRouter, HTTPException
+from pydantic import BaseModel, Field
 from typing import Optional, List, Dict, Any
 import json
 
@@ -8,12 +8,12 @@ from ..db import get_db
 router = APIRouter(prefix="/api/finance", tags=["finance"])
 
 class ClientCreate(BaseModel):
-    name: str
-    company: Optional[str] = ""
-    email: Optional[str] = ""
-    hourly_rate: Optional[float] = 85.0
-    importance_score: Optional[float] = 0.8
-    relationship_health_score: Optional[float] = 0.85
+    name: str = Field(..., min_length=1, max_length=150)
+    company: Optional[str] = Field("", max_length=150)
+    email: Optional[str] = Field("", max_length=255)
+    hourly_rate: Optional[float] = Field(85.0, ge=0.0, le=100000.0)
+    importance_score: Optional[float] = Field(0.8, ge=0.0, le=1.0)
+    relationship_health_score: Optional[float] = Field(0.85, ge=0.0, le=1.0)
 
 @router.get("/overview")
 def get_finance_overview():
@@ -69,3 +69,16 @@ def add_client(client: ClientCreate):
     conn.commit()
     conn.close()
     return {"success": True, "client_id": c_id}
+
+@router.delete("/clients/{client_id}")
+def delete_client(client_id: int):
+    conn = get_db()
+    cursor = conn.cursor()
+    cursor.execute("SELECT id FROM clients WHERE id = ?", (client_id,))
+    if not cursor.fetchone():
+        conn.close()
+        raise HTTPException(status_code=404, detail="Client not found")
+    cursor.execute("DELETE FROM clients WHERE id = ?", (client_id,))
+    conn.commit()
+    conn.close()
+    return {"success": True, "deleted_id": client_id, "status": "deleted"}

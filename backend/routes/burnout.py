@@ -1,5 +1,5 @@
 from fastapi import APIRouter
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 from typing import Optional, List, Dict, Any
 import numpy as np
 import json
@@ -11,13 +11,13 @@ from ..ai.burnout_engine import burnout_engine
 router = APIRouter(prefix="/api/burnout", tags=["burnout"])
 
 class TelemetryLogInput(BaseModel):
-    date: str
-    active_session_hours: float
-    context_switch_frequency: float
-    post_22_session_incidence: float
-    weekend_work: int
-    consecutive_high_load_days: int
-    keystroke_velocity_percentile: float
+    date: str = Field(..., pattern=r"^\d{4}-\d{2}-\d{2}$")
+    active_session_hours: float = Field(..., ge=0.0, le=24.0)
+    context_switch_frequency: float = Field(..., ge=0.0, le=500.0)
+    post_22_session_incidence: float = Field(..., ge=0.0, le=8.0)
+    weekend_work: int = Field(..., ge=0, le=1)
+    consecutive_high_load_days: int = Field(..., ge=0, le=365)
+    keystroke_velocity_percentile: float = Field(..., ge=0.0, le=100.0)
 
 @router.get("/status")
 def get_burnout_status():

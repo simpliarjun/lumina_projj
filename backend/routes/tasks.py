@@ -1,5 +1,5 @@
 from fastapi import APIRouter, HTTPException, Query
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 from typing import List, Optional, Any, Dict
 from datetime import datetime
 import json
@@ -11,53 +11,61 @@ from ..ai.burnout_engine import burnout_engine
 
 router = APIRouter(prefix="/api/tasks", tags=["tasks"])
 
+ALLOWED_TASK_COLUMNS = {
+    "title", "description", "category", "color", "icon",
+    "energy_points", "is_restorative", "client_id", "deadline",
+    "estimated_hours", "actual_hours", "complexity", "revenue",
+    "status", "scheduled_date", "start_time", "duration_minutes",
+    "subtasks", "updated_at", "priority_score"
+}
+
 class SubtaskItem(BaseModel):
     id: int
-    title: str
+    title: str = Field(..., min_length=1, max_length=300)
     completed: bool = False
 
 class TaskCreate(BaseModel):
-    title: str
-    description: Optional[str] = ""
-    category: Optional[str] = "Work"
-    color: Optional[str] = "#FF7A65"
-    icon: Optional[str] = "file-text"
-    energy_points: Optional[int] = 2
-    is_restorative: Optional[int] = 0
+    title: str = Field(..., min_length=1, max_length=255)
+    description: Optional[str] = Field("", max_length=5000)
+    category: Optional[str] = Field("Work", max_length=50)
+    color: Optional[str] = Field("#FF7A65", max_length=20)
+    icon: Optional[str] = Field("file-text", max_length=50)
+    energy_points: Optional[int] = Field(2, ge=0, le=10)
+    is_restorative: Optional[int] = Field(0, ge=0, le=1)
     client_id: Optional[int] = None
     deadline: Optional[str] = None
-    estimated_hours: Optional[float] = 1.0
-    complexity: Optional[int] = 2
-    revenue: Optional[float] = 0.0
-    status: Optional[str] = "scheduled" # inbox, scheduled, completed
-    scheduled_date: Optional[str] = "2026-09-04"
-    start_time: Optional[str] = "09:00"
-    duration_minutes: Optional[int] = 30
+    estimated_hours: Optional[float] = Field(1.0, ge=0.0, le=100.0)
+    complexity: Optional[int] = Field(2, ge=1, le=5)
+    revenue: Optional[float] = Field(0.0, ge=0.0, le=1000000.0)
+    status: Optional[str] = Field("scheduled", pattern="^(inbox|scheduled|completed|cancelled)$")
+    scheduled_date: Optional[str] = None
+    start_time: Optional[str] = None
+    duration_minutes: Optional[int] = Field(30, ge=1, le=1440)
     subtasks: Optional[List[Dict[str, Any]]] = []
 
 class TaskUpdate(BaseModel):
-    title: Optional[str] = None
-    description: Optional[str] = None
-    category: Optional[str] = None
-    color: Optional[str] = None
-    icon: Optional[str] = None
-    energy_points: Optional[int] = None
-    is_restorative: Optional[int] = None
+    title: Optional[str] = Field(None, min_length=1, max_length=255)
+    description: Optional[str] = Field(None, max_length=5000)
+    category: Optional[str] = Field(None, max_length=50)
+    color: Optional[str] = Field(None, max_length=20)
+    icon: Optional[str] = Field(None, max_length=50)
+    energy_points: Optional[int] = Field(None, ge=0, le=10)
+    is_restorative: Optional[int] = Field(None, ge=0, le=1)
     client_id: Optional[int] = None
     deadline: Optional[str] = None
-    estimated_hours: Optional[float] = None
-    actual_hours: Optional[float] = None
-    complexity: Optional[int] = None
-    revenue: Optional[float] = None
-    status: Optional[str] = None
+    estimated_hours: Optional[float] = Field(None, ge=0.0, le=100.0)
+    actual_hours: Optional[float] = Field(None, ge=0.0, le=100.0)
+    complexity: Optional[int] = Field(None, ge=1, le=5)
+    revenue: Optional[float] = Field(None, ge=0.0, le=1000000.0)
+    status: Optional[str] = Field(None, pattern="^(inbox|scheduled|completed|cancelled)$")
     scheduled_date: Optional[str] = None
     start_time: Optional[str] = None
-    duration_minutes: Optional[int] = None
+    duration_minutes: Optional[int] = Field(None, ge=1, le=1440)
     subtasks: Optional[List[Dict[str, Any]]] = None
 
 class ReplanAction(BaseModel):
     task_id: int
-    action: str # "move_to_inbox", "reschedule", "delete", "complete"
+    action: str = Field(..., pattern="^(move_to_inbox|reschedule|delete|complete)$")
     new_date: Optional[str] = None
     new_time: Optional[str] = None
 
@@ -148,11 +156,12 @@ def update_task(task_id: int, updates: TaskUpdate):
     merged["priority_score"] = task_prioritizer.compute_priority(merged)
     update_data["priority_score"] = merged["priority_score"]
 
-    fields = ", ".join([f"{k} = ?" for k in update_data.keys()])
-    values = list(update_data.values()) + [task_id]
-    
-    cursor.execute(f"UPDATE tasks SET {fields} WHERE id = ?", values)
-    conn.commit()
+    safe_update_data = {k: v for k, v in update_data.items() if k in ALLOWED_TASK_COLUMNS}
+    if safe_update_data:
+        fields = ", ".join([f"{k} = ?" for k in safe_update_data.keys()])
+        values = list(safe_update_data.values()) + [task_id]
+        cursor.execute(f"UPDATE tasks SET {fields} WHERE id = ?", values)
+        conn.commit()
     
     cursor.execute("SELECT * FROM tasks WHERE id = ?", (task_id,))
     row = dict(cursor.fetchone())

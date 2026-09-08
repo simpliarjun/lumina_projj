@@ -1,5 +1,5 @@
 from fastapi import APIRouter, HTTPException
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 from typing import Optional, List, Dict, Any
 import numpy as np
 from datetime import datetime
@@ -10,15 +10,15 @@ from ..ai.dp_rag import dp_rag_pipeline, chunk_text
 router = APIRouter(prefix="/api/rag", tags=["dp-rag"])
 
 class DocumentCreate(BaseModel):
-    title: str
-    client_name: Optional[str] = "Internal"
-    is_nda: Optional[int] = 1
-    content: str
+    title: str = Field(..., min_length=1, max_length=255)
+    client_name: Optional[str] = Field("Internal", max_length=100)
+    is_nda: Optional[int] = Field(1, ge=0, le=1)
+    content: str = Field(..., min_length=1, max_length=1000000)
 
 class RAGQueryRequest(BaseModel):
-    query: str
-    epsilon: Optional[float] = 1.0
-    top_k: Optional[int] = 3
+    query: str = Field(..., min_length=1, max_length=2000)
+    epsilon: Optional[float] = Field(1.0, ge=0.01, le=10.0)
+    top_k: Optional[int] = Field(3, ge=1, le=50)
 
 def ensure_chunks_embedded(conn):
     cursor = conn.cursor()
@@ -117,3 +117,17 @@ def get_privacy_audit():
         "empirical_corpus_leakage_rate": "< 1.2% (vs 32% in un-sanitized cloud RAG, Zeng et al. [3])",
         "nda_compliance_status": "Strictly Sovereign & Preserved"
     }
+
+@router.delete("/documents/{doc_id}")
+def delete_document(doc_id: int):
+    conn = get_db()
+    cursor = conn.cursor()
+    cursor.execute("SELECT id FROM documents WHERE id = ?", (doc_id,))
+    if not cursor.fetchone():
+        conn.close()
+        raise HTTPException(status_code=404, detail="Document not found")
+    cursor.execute("DELETE FROM document_chunks WHERE document_id = ?", (doc_id,))
+    cursor.execute("DELETE FROM documents WHERE id = ?", (doc_id,))
+    conn.commit()
+    conn.close()
+    return {"success": True, "deleted_id": doc_id, "status": "deleted"}

@@ -1,5 +1,5 @@
 from fastapi import APIRouter
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 from typing import Optional
 
 from ..ai.tone_guard import emotional_tone_guard
@@ -7,11 +7,11 @@ from ..ai.tone_guard import emotional_tone_guard
 router = APIRouter(prefix="/api/tone", tags=["tone-guard"])
 
 class ToneAnalysisRequest(BaseModel):
-    draft_message: Optional[str] = None
-    text: Optional[str] = None
-    recipient: Optional[str] = None
-    client_name: Optional[str] = "Client"
-    target_style: Optional[str] = "constructive"
+    draft_message: Optional[str] = Field(None, max_length=50000)
+    text: Optional[str] = Field(None, max_length=50000)
+    recipient: Optional[str] = Field(None, max_length=150)
+    client_name: Optional[str] = Field("Client", max_length=150)
+    target_style: Optional[str] = Field("constructive", max_length=50)
 
 @router.post("/analyze")
 def analyze_communication(payload: ToneAnalysisRequest):
