@@ -34,7 +34,7 @@ export default function SubtasksModal({ isOpen, onClose, task, onToggleSubtask, 
         </div>
 
         <div className="modal-sheet-body">
-          {/* Subtask Inset Checklist */}
+
           <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-2)', marginBottom: 'var(--space-4)' }}>
             {subtasks.length === 0 ? (
               <div style={{ textAlign: 'center', padding: 'var(--space-6) 0', color: 'var(--label-secondary)', fontSize: 'var(--text-subheadline)' }}>
@@ -71,7 +71,6 @@ export default function SubtasksModal({ isOpen, onClose, task, onToggleSubtask, 
             )}
           </div>
 
-          {/* Quick Add Form */}
           <form onSubmit={handleAdd} style={{ display: 'flex', gap: 'var(--space-2)' }}>
             <input
               type="text"

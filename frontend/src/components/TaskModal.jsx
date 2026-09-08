@@ -10,10 +10,10 @@ export default function TaskModal({ isOpen, onClose, onSave, defaultStatus = 'sc
   const [status, setStatus] = useState(defaultStatus);
   const [subtasksText, setSubtasksText] = useState('');
 
-  const color = '#0071E3'; // Canonical Apple Blue
+  const color = '#0071E3';
   const icon = 'file-text';
   const energyPoints = 2;
-  const scheduledDate = '2026-09-04';
+  const scheduledDate = new Date().toISOString().split('T')[0];
 
   if (!isOpen) return null;
 
@@ -63,12 +63,12 @@ export default function TaskModal({ isOpen, onClose, onSave, defaultStatus = 'sc
           <div className="modal-sheet-body">
             <div className="form-group">
               <label className="form-label" htmlFor="task-title-input">Title</label>
-              <input 
+              <input
                 id="task-title-input"
-                type="text" 
+                type="text"
                 required
-                placeholder="Task title or thought..." 
-                value={title} 
+                placeholder="Task title or thought..."
+                value={title}
                 onChange={e => setTitle(e.target.value)}
                 style={{ width: '100%' }}
                 autoFocus
@@ -77,11 +77,11 @@ export default function TaskModal({ isOpen, onClose, onSave, defaultStatus = 'sc
 
             <div className="form-group">
               <label className="form-label" htmlFor="task-desc-input">Notes</label>
-              <textarea 
+              <textarea
                 id="task-desc-input"
                 rows={2}
-                placeholder="Optional notes or details..." 
-                value={description} 
+                placeholder="Optional notes or details..."
+                value={description}
                 onChange={e => setDescription(e.target.value)}
                 style={{ width: '100%' }}
               />
@@ -90,10 +90,10 @@ export default function TaskModal({ isOpen, onClose, onSave, defaultStatus = 'sc
             <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 'var(--space-3)', marginBottom: 'var(--space-4)' }}>
               <div>
                 <label className="form-label" htmlFor="task-category-select">Category</label>
-                <select 
+                <select
                   id="task-category-select"
-                  value={category} 
-                  onChange={e => setCategory(e.target.value)} 
+                  value={category}
+                  onChange={e => setCategory(e.target.value)}
                   style={{ width: '100%' }}
                 >
                   <option value="Work">Work</option>
@@ -105,10 +105,10 @@ export default function TaskModal({ isOpen, onClose, onSave, defaultStatus = 'sc
 
               <div>
                 <label className="form-label" htmlFor="task-status-select">Destination</label>
-                <select 
+                <select
                   id="task-status-select"
-                  value={status} 
-                  onChange={e => setStatus(e.target.value)} 
+                  value={status}
+                  onChange={e => setStatus(e.target.value)}
                   style={{ width: '100%' }}
                 >
                   <option value="scheduled">Today's Schedule</option>
@@ -121,21 +121,21 @@ export default function TaskModal({ isOpen, onClose, onSave, defaultStatus = 'sc
               <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 'var(--space-3)', marginBottom: 'var(--space-4)' }}>
                 <div>
                   <label className="form-label" htmlFor="task-time-input">Start Time</label>
-                  <input 
+                  <input
                     id="task-time-input"
-                    type="time" 
-                    value={startTime} 
-                    onChange={e => setStartTime(e.target.value)} 
+                    type="time"
+                    value={startTime}
+                    onChange={e => setStartTime(e.target.value)}
                     style={{ width: '100%' }}
                   />
                 </div>
 
                 <div>
                   <label className="form-label" htmlFor="task-duration-select">Duration</label>
-                  <select 
+                  <select
                     id="task-duration-select"
-                    value={durationMinutes} 
-                    onChange={e => setDurationMinutes(e.target.value)} 
+                    value={durationMinutes}
+                    onChange={e => setDurationMinutes(e.target.value)}
                     style={{ width: '100%' }}
                   >
                     <option value={15}>15 minutes</option>
@@ -151,11 +151,11 @@ export default function TaskModal({ isOpen, onClose, onSave, defaultStatus = 'sc
 
             <div className="form-group" style={{ marginBottom: 0 }}>
               <label className="form-label" htmlFor="task-subtasks-input">Subtasks (1 per line)</label>
-              <textarea 
+              <textarea
                 id="task-subtasks-input"
                 rows={2}
-                placeholder="Review pull request&#10;Verify test suite" 
-                value={subtasksText} 
+                placeholder="Review pull request&#10;Verify test suite"
+                value={subtasksText}
                 onChange={e => setSubtasksText(e.target.value)}
                 style={{ width: '100%' }}
               />

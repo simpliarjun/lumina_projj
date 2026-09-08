@@ -4,7 +4,7 @@ from typing import Optional, List, Dict, Any
 from datetime import datetime, timedelta
 import json
 
-from ..db import get_db
+from ..db import get_db_context
 from ..ai.socratic_agent import socratic_agent
 from ..ai.task_prioritizer import task_prioritizer
 
@@ -22,7 +22,7 @@ class ClarifyRequest(BaseModel):
 class InjectTasksRequest(BaseModel):
     tasks: List[Dict[str, Any]] = Field(..., max_length=100)
     target: Optional[str] = Field("timeline", pattern="^(timeline|inbox)$")
-    start_date: Optional[str] = Field("2026-09-04", max_length=20)
+    start_date: Optional[str] = Field(default_factory=lambda: datetime.now().strftime("%Y-%m-%d"), pattern=r"^\d{4}-\d{2}-\d{2}$")
 
 @router.post("/decompose")
 @router.post("/analyze")
@@ -43,56 +43,60 @@ def clarify_brief(payload: ClarifyRequest):
 
 @router.post("/inject-tasks")
 def inject_tasks(payload: InjectTasksRequest):
-    conn = get_db()
-    cursor = conn.cursor()
     created_ids = []
-    
-    current_time_slot = 10 # 10:00 AM
+    current_time_slot = 10
     now_iso = datetime.now().isoformat()
-    
-    for t in payload.tasks:
-        start_time = f"{current_time_slot:02d}:00" if payload.target == "timeline" else None
-        sched_date = payload.start_date if payload.target == "timeline" else None
-        status = "scheduled" if payload.target == "timeline" else "inbox"
-        
-        p_score = task_prioritizer.compute_priority({
-            "estimated_hours": t.get("estimated_hours", 2.0),
-            "complexity": t.get("complexity", 2),
-            "revenue": t.get("revenue", 150.0)
-        })
 
-        cursor.execute("""
-            INSERT INTO tasks (
-                title, description, category, color, icon, energy_points, is_restorative,
-                client_id, deadline, estimated_hours, actual_hours, complexity, revenue,
-                status, scheduled_date, start_time, duration_minutes, priority_score,
-                subtasks, created_at, updated_at
-            ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 0.0, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
-        """, (
-            t.get("title", "Project Milestone"),
-            t.get("description", "Generated from Socratic Project Scoping"),
-            t.get("category", "Work"),
-            t.get("color", "#4AA8FF"),
-            "target",
-            t.get("energy_points", 2),
-            0,
-            None,
-            None,
-            t.get("estimated_hours", 2.0),
-            t.get("complexity", 2),
-            t.get("revenue", 150.0),
-            status,
-            sched_date,
-            start_time,
-            int(t.get("estimated_hours", 2.0) * 60),
-            p_score,
-            json.dumps(t.get("subtasks", [])),
-            now_iso,
-            now_iso
-        ))
-        created_ids.append(cursor.lastrowid)
-        current_time_slot = (current_time_slot + 2) % 24
+    with get_db_context() as conn:
+        cursor = conn.cursor()
+        for t in payload.tasks:
+            start_time = f"{current_time_slot:02d}:00" if payload.target == "timeline" else None
+            sched_date = payload.start_date if payload.target == "timeline" else None
+            status = "scheduled" if payload.target == "timeline" else "inbox"
 
-    conn.commit()
-    conn.close()
+            est_h = float(t.get("estimated_hours") or 2.0)
+            comp = int(t.get("complexity") or 2)
+            rev = float(t.get("revenue") or 150.0)
+
+            p_score = task_prioritizer.compute_priority({
+                "estimated_hours": est_h,
+                "complexity": comp,
+                "revenue": rev
+            })
+
+            subtasks_val = t.get("subtasks")
+            subtasks_json = json.dumps(subtasks_val if isinstance(subtasks_val, list) else [])
+
+            cursor.execute("""
+                INSERT INTO tasks (
+                    title, description, category, color, icon, energy_points, is_restorative,
+                    client_id, deadline, estimated_hours, actual_hours, complexity, revenue,
+                    status, scheduled_date, start_time, duration_minutes, priority_score,
+                    subtasks, created_at, updated_at
+                ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 0.0, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+            """, (
+                str(t.get("title") or "Project Milestone")[:255],
+                str(t.get("description") or "Generated from Socratic Project Scoping")[:5000],
+                str(t.get("category") or "Work")[:50],
+                str(t.get("color") or "#4AA8FF")[:20],
+                "target",
+                int(t.get("energy_points") or 2),
+                0,
+                None,
+                None,
+                est_h,
+                comp,
+                rev,
+                status,
+                sched_date,
+                start_time,
+                max(int(est_h * 60), 1),
+                p_score,
+                subtasks_json,
+                now_iso,
+                now_iso
+            ))
+            created_ids.append(cursor.lastrowid)
+            current_time_slot = (current_time_slot + 2) % 24
+
     return {"success": True, "created_task_ids": created_ids, "count": len(created_ids)}

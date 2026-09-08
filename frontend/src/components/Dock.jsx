@@ -1,13 +1,13 @@
 import React from 'react';
-import { 
-  Inbox, 
-  Clock, 
-  Sparkles, 
-  HeartPulse, 
-  RotateCw, 
-  DollarSign, 
-  Settings, 
-  Plus 
+import {
+  Inbox,
+  Clock,
+  Sparkles,
+  HeartPulse,
+  RotateCw,
+  DollarSign,
+  Settings,
+  Plus
 } from 'lucide-react';
 
 export default function Dock({ activeTab, setActiveTab, onOpenAddModal, inboxCount }) {
@@ -62,8 +62,7 @@ export default function Dock({ activeTab, setActiveTab, onOpenAddModal, inboxCou
 
       <div className="dock-divider" aria-hidden="true" />
 
-      {/* Quick Add Action */}
-      <button 
+      <button
         className="dock-fab"
         onClick={onOpenAddModal}
         id="btn-quick-add"

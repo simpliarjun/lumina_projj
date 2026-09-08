@@ -1,14 +1,9 @@
-/* ===================================================================
-   LUMINIA OS — APPLE HUMAN INTERFACE GUIDELINES (HIG) DESIGN SYSTEM
-   Designed for macOS Sequoia, iOS 18/26, visionOS, and Apple.com
-   =================================================================== */
 
 :root {
-  /* Typography */
+
   --font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "SF Pro Text", "SF Pro", "Helvetica Neue", Helvetica, Arial, sans-serif;
   --font-mono: "SF Mono", Monaco, Menlo, Consolas, monospace;
 
-  /* Type Scale */
   --text-hero: 44px;
   --text-title-1: 34px;
   --text-title-2: 24px;
@@ -22,7 +17,6 @@
   --text-caption-2: 11px;
   --text-micro: 10px;
 
-  /* 8pt Base Grid Spacing Scale */
   --space-1: 4px;
   --space-2: 8px;
   --space-3: 12px;
@@ -36,14 +30,12 @@
   --space-20: 80px;
   --space-24: 96px;
 
-  /* Corner Radii (Continuous Apple Squircle scale) */
   --radius-xs: 6px;
   --radius-control: 10px;
   --radius-card: 18px;
   --radius-modal: 24px;
   --radius-pill: 9999px;
 
-  /* Apple System Accent Palette (Canonical HIG specifications) */
   --apple-blue: #0071E3;
   --apple-blue-hover: #0077ED;
   --apple-blue-subtle: rgba(0, 113, 227, 0.1);
@@ -60,30 +52,25 @@
   --apple-teal: #5AC8FA;
   --apple-pink: #FF2D55;
 
-  /* Primary Interactive Accent */
   --accent-primary: var(--apple-blue);
 
-  /* Apple Spring Animation Curves */
   --ease-apple: cubic-bezier(0.25, 0.1, 0.25, 1);
   --transition-quick: 0.16s var(--ease-apple);
   --transition-base: 0.24s var(--ease-apple);
   --transition-smooth: 0.36s var(--ease-apple);
 }
 
-/* ===================================================================
-   LIGHT MODE PALETTE (Apple Signature Clean Off-White)
-   =================================================================== */
 [data-theme="light"] {
   --system-bg: #F5F5F7;
   --system-grouped-bg: #F5F5F7;
   --system-card-bg: #FFFFFF;
   --system-card-hover: #F8F8FA;
   --system-card-active: #F0F0F3;
-  
+
   --system-fill: rgba(120, 120, 128, 0.08);
   --system-fill-secondary: rgba(120, 120, 128, 0.14);
   --system-fill-tertiary: rgba(120, 120, 128, 0.2);
-  
+
   --label-primary: #1D1D1F;
   --label-secondary: #6E6E73;
   --label-tertiary: #86868B;
@@ -105,9 +92,6 @@
   --code-bg: #EAEAEA;
 }
 
-/* ===================================================================
-   DARK MODE PALETTE (Apple OLED Dark Elevation Greys)
-   =================================================================== */
 [data-theme="dark"] {
   --system-bg: #000000;
   --system-grouped-bg: #000000;
@@ -140,9 +124,6 @@
   --code-bg: #2C2C2E;
 }
 
-/* ===================================================================
-   GLOBAL RESETS & HIG BASE STYLING
-   =================================================================== */
 * {
   box-sizing: border-box;
   margin: 0;
@@ -164,7 +145,6 @@ html, body {
   transition: background-color var(--transition-base), color var(--transition-base);
 }
 
-/* Buttons */
 button {
   font-family: var(--font-family);
   font-size: var(--text-callout);
@@ -186,7 +166,6 @@ button:active {
   transform: scale(0.98);
 }
 
-/* Primary Button (Apple Blue) */
 .btn-primary {
   background-color: var(--accent-primary);
   color: #FFFFFF;
@@ -201,7 +180,6 @@ button:active {
   background-color: var(--apple-blue-hover);
 }
 
-/* Secondary Button (Apple System Fill) */
 .btn-secondary {
   background-color: var(--system-fill);
   color: var(--label-primary);
@@ -215,7 +193,6 @@ button:active {
   background-color: var(--system-fill-secondary);
 }
 
-/* Text / Link Button */
 .btn-link {
   color: var(--accent-primary);
   font-size: var(--text-subheadline);
@@ -228,7 +205,6 @@ button:active {
   background-color: var(--apple-blue-subtle);
 }
 
-/* Stepper / Micro Action Button */
 .stepper-btn {
   width: 32px;
   height: 32px;
@@ -248,7 +224,6 @@ button:active {
   background-color: var(--system-fill-secondary);
 }
 
-/* Replan Triage Action Button */
 .btn-triage {
   display: inline-flex;
   align-items: center;
@@ -266,7 +241,6 @@ button:active {
   background-color: var(--system-fill-secondary);
 }
 
-/* Standardized Tag Chip / Metadata Badges */
 .tag-chip {
   display: inline-flex;
   align-items: center;
@@ -304,7 +278,6 @@ button:active {
   font-weight: 600;
 }
 
-/* Inputs & Form Controls */
 input, textarea, select {
   font-family: var(--font-family);
   font-size: var(--text-subheadline);
@@ -327,9 +300,6 @@ input::placeholder, textarea::placeholder {
   color: var(--label-tertiary);
 }
 
-/* ===================================================================
-   LAYOUT & CONTAINER ARCHITECTURE
-   =================================================================== */
 .app-container {
   display: flex;
   flex-direction: column;
@@ -345,9 +315,6 @@ input::placeholder, textarea::placeholder {
   padding: var(--space-6) var(--space-6) 120px var(--space-6);
 }
 
-/* ===================================================================
-   APPLE HEADER / NAVIGATION BAR
-   =================================================================== */
 .app-header {
   position: sticky;
   top: 0;
@@ -396,7 +363,6 @@ input::placeholder, textarea::placeholder {
   gap: var(--space-3);
 }
 
-/* Apple Status Pill Badges */
 .header-pill {
   display: inline-flex;
   align-items: center;
@@ -445,9 +411,6 @@ input::placeholder, textarea::placeholder {
   color: var(--label-primary);
 }
 
-/* ===================================================================
-   APPLE FLOATING DOCK (macOS Sequoia / visionOS Glass)
-   =================================================================== */
 .bottom-dock {
   position: fixed;
   bottom: var(--space-6);
@@ -519,9 +482,6 @@ input::placeholder, textarea::placeholder {
   transform: scale(1.04);
 }
 
-/* ===================================================================
-   APPLE CARD & INSET GROUPED CONTAINERS
-   =================================================================== */
 .card {
   background-color: var(--system-card-bg);
   border: 1px solid var(--separator);
@@ -555,7 +515,6 @@ input::placeholder, textarea::placeholder {
   margin-top: 2px;
 }
 
-/* Inset Grouped Table (Apple Settings Style) */
 .inset-group {
   background-color: var(--system-card-bg);
   border: 1px solid var(--separator);
@@ -582,9 +541,6 @@ input::placeholder, textarea::placeholder {
   background-color: var(--system-card-hover);
 }
 
-/* ===================================================================
-   APPLE SEGMENTED CONTROLS (UISegmentedControl)
-   =================================================================== */
 .segmented-control {
   display: flex;
   align-items: center;
@@ -614,9 +570,6 @@ input::placeholder, textarea::placeholder {
   box-shadow: var(--shadow-subtle);
 }
 
-/* ===================================================================
-   APPLE SWITCH / TOGGLE CONTROL
-   =================================================================== */
 .apple-switch {
   width: 48px;
   height: 28px;
@@ -647,9 +600,6 @@ input::placeholder, textarea::placeholder {
   transform: translateX(20px);
 }
 
-/* ===================================================================
-   APPLE COMPLETION RING (Apple Reminders Style)
-   =================================================================== */
 .completion-check-ring {
   width: 20px;
   height: 20px;
@@ -674,9 +624,6 @@ input::placeholder, textarea::placeholder {
   background-color: var(--apple-blue);
 }
 
-/* ===================================================================
-   APPLE MODAL SHEET OVERLAY
-   =================================================================== */
 .modal-overlay {
   position: fixed;
   inset: 0;
@@ -724,7 +671,6 @@ input::placeholder, textarea::placeholder {
   background-color: var(--system-fill);
 }
 
-/* Form layout */
 .form-group {
   margin-bottom: var(--space-4);
 }
@@ -739,7 +685,6 @@ input::placeholder, textarea::placeholder {
   margin-bottom: var(--space-2);
 }
 
-/* Animations */
 @keyframes modalBackdropFadeIn {
   from { opacity: 0; }
   to { opacity: 1; }
@@ -759,7 +704,6 @@ input::placeholder, textarea::placeholder {
   animation: fadeIn var(--transition-base);
 }
 
-/* Scrollbars - Apple Sleek Discreet */
 ::-webkit-scrollbar {
   width: 6px;
   height: 6px;

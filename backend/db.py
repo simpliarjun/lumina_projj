@@ -2,21 +2,50 @@ import sqlite3
 import json
 import os
 from datetime import datetime, timedelta
+from contextlib import contextmanager
 import numpy as np
 
 def get_db_path():
     return os.getenv("LUMINIA_DB_PATH", os.path.join(os.path.dirname(__file__), "luminia.db"))
 
 def get_db():
-    conn = sqlite3.connect(get_db_path())
+    conn = sqlite3.connect(get_db_path(), timeout=15.0)
     conn.row_factory = sqlite3.Row
+    conn.execute("PRAGMA foreign_keys = ON;")
+    conn.execute("PRAGMA journal_mode = WAL;")
+    conn.execute("PRAGMA synchronous = NORMAL;")
     return conn
+
+@contextmanager
+def get_db_context():
+    conn = get_db()
+    try:
+        yield conn
+        conn.commit()
+    except Exception:
+        conn.rollback()
+        raise
+    finally:
+        conn.close()
 
 def init_db():
     conn = get_db()
     cursor = conn.cursor()
 
     cursor.executescript("""
+    CREATE TABLE IF NOT EXISTS clients (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        name TEXT NOT NULL,
+        company TEXT,
+        email TEXT,
+        hourly_rate REAL DEFAULT 85.0,
+        importance_score REAL DEFAULT 0.8,
+        relationship_health_score REAL DEFAULT 0.85,
+        total_billed REAL DEFAULT 0.0,
+        outstanding_invoices REAL DEFAULT 0.0,
+        comms_history TEXT DEFAULT '[]'
+    );
+
     CREATE TABLE IF NOT EXISTS tasks (
         id INTEGER PRIMARY KEY AUTOINCREMENT,
         title TEXT NOT NULL,
@@ -32,14 +61,15 @@ def init_db():
         actual_hours REAL DEFAULT 0.0,
         complexity INTEGER DEFAULT 2,
         revenue REAL DEFAULT 0.0,
-        status TEXT DEFAULT 'scheduled', -- inbox, scheduled, completed, cancelled
-        scheduled_date TEXT, -- YYYY-MM-DD
-        start_time TEXT,     -- HH:MM
+        status TEXT DEFAULT 'scheduled',
+        scheduled_date TEXT,
+        start_time TEXT,
         duration_minutes INTEGER DEFAULT 30,
         priority_score REAL DEFAULT 0.0,
         subtasks TEXT DEFAULT '[]',
         created_at TEXT,
-        updated_at TEXT
+        updated_at TEXT,
+        FOREIGN KEY(client_id) REFERENCES clients(id) ON DELETE SET NULL
     );
 
     CREATE TABLE IF NOT EXISTS telemetry_logs (
@@ -82,19 +112,6 @@ def init_db():
         FOREIGN KEY(document_id) REFERENCES documents(id) ON DELETE CASCADE
     );
 
-    CREATE TABLE IF NOT EXISTS clients (
-        id INTEGER PRIMARY KEY AUTOINCREMENT,
-        name TEXT NOT NULL,
-        company TEXT,
-        email TEXT,
-        hourly_rate REAL DEFAULT 85.0,
-        importance_score REAL DEFAULT 0.8,
-        relationship_health_score REAL DEFAULT 0.85,
-        total_billed REAL DEFAULT 0.0,
-        outstanding_invoices REAL DEFAULT 0.0,
-        comms_history TEXT DEFAULT '[]'
-    );
-
     CREATE TABLE IF NOT EXISTS financial_forecasts (
         id INTEGER PRIMARY KEY AUTOINCREMENT,
         month TEXT NOT NULL UNIQUE,
@@ -118,7 +135,6 @@ def init_db():
 def seed_initial_data(conn):
     cursor = conn.cursor()
 
-    # 1. Default settings
     default_settings = {
         "daily_energy_limit": "20",
         "dp_epsilon": "1.0",
@@ -133,7 +149,6 @@ def seed_initial_data(conn):
     for k, v in default_settings.items():
         cursor.execute("INSERT OR IGNORE INTO settings (key, value) VALUES (?, ?)", (k, v))
 
-    # 2. Clients
     cursor.execute("SELECT COUNT(*) FROM clients")
     if cursor.fetchone()[0] == 0:
         clients_data = [
@@ -154,12 +169,11 @@ def seed_initial_data(conn):
             VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
         """, clients_data)
 
-    # 3. Tasks matching reference screenshots (tl-1.jpeg, Inbox -1.jpeg)
     cursor.execute("SELECT COUNT(*) FROM tasks")
     if cursor.fetchone()[0] == 0:
-        today_str = "2026-09-04" # Aligned with reference screenshot date
+        today_str = datetime.now().strftime("%Y-%m-%d")
         tasks_data = [
-            # Scheduled tasks on timeline (matching tl-1.jpeg)
+
             ("Rise and Shine", "Morning wake up, hydration, and stretching", "Health", "#FF7A65", "sun", 1, 1, None, None, 0.5, 0.5, 1, 0.0, "completed", today_str, "08:00", 5, 0.2, json.dumps([{"id": 1, "title": "Glass of water", "completed": True}, {"id": 2, "title": "Light stretch", "completed": True}]), datetime.now().isoformat(), datetime.now().isoformat()),
             ("Get Started with Structured!", "Review day priorities and calibrate task energy limit", "Work", "#FF7A65", "check-circle", 2, 0, None, None, 0.5, 0.5, 2, 0.0, "completed", today_str, "08:05", 5, 0.4, json.dumps([{"id": 1, "title": "Inspect timeline", "completed": True}]), datetime.now().isoformat(), datetime.now().isoformat()),
             ("Add Your First Task", "Create incoming sprint deliverables for Nordic Fintech", "Work", "#FF7A65", "plus-circle", 3, 0, 1, "2026-09-04T18:00", 1.0, 0.0, 3, 220.0, "scheduled", today_str, "08:10", 5, 0.85, json.dumps([{"id": 1, "title": "Review client brief", "completed": False}, {"id": 2, "title": "Map wireframes", "completed": False}, {"id": 3, "title": "Export asset bundle", "completed": False}, {"id": 4, "title": "QA check", "completed": False}, {"id": 5, "title": "Submit prototype", "completed": False}]), datetime.now().isoformat(), datetime.now().isoformat()),
@@ -169,7 +183,6 @@ def seed_initial_data(conn):
             ("Computational Productive Laziness: Rest Block", "Mandatory cognitive cooldown & posture reset", "Health", "#67D5B5", "coffee", 0, 1, None, None, 0.5, 0.0, 1, 0.0, "scheduled", today_str, "14:30", 30, 0.1, json.dumps([{"id": 1, "title": "Step away from screen", "completed": False}, {"id": 2, "title": "Drink tea / hydrate", "completed": False}]), datetime.now().isoformat(), datetime.now().isoformat()),
             ("Wind Down", "Review completed milestones, update financial forecast, close workspace", "Personal", "#7B61FF", "moon", 1, 1, None, None, 0.5, 0.0, 1, 0.0, "scheduled", today_str, "22:00", 30, 0.3, json.dumps([]), datetime.now().isoformat(), datetime.now().isoformat()),
 
-            # Unstructured Inbox tasks (matching Inbox -1.jpeg)
             ("Draft proposal for AI safety workshop", "Prepare slide outline and pricing tier for corporate training", "Work", "#F8A145", "file-text", 3, 0, None, "2026-09-10T12:00", 2.0, 0.0, 3, 800.0, "inbox", None, None, 60, 0.65, json.dumps([]), datetime.now().isoformat(), datetime.now().isoformat()),
             ("Audit local dependencies for offline compliance", "Ensure no API tokens or external telemetry calls exist in codebase", "Code", "#4AA8FF", "shield", 2, 0, None, None, 1.5, 0.0, 2, 0.0, "inbox", None, None, 45, 0.72, json.dumps([]), datetime.now().isoformat(), datetime.now().isoformat()),
             ("Order ergonomic vertical mouse", "Reduce forearm pronation and wrist tension during long sprints", "Health", "#67D5B5", "shopping-cart", 1, 1, None, None, 0.2, 0.0, 1, 0.0, "inbox", None, None, 15, 0.4, json.dumps([]), datetime.now().isoformat(), datetime.now().isoformat())
@@ -179,29 +192,25 @@ def seed_initial_data(conn):
             VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
         """, tasks_data)
 
-    # 4. Realistic 14-day passive telemetry data (simulating rising burnout pattern as in Figure 5.2)
     cursor.execute("SELECT COUNT(*) FROM telemetry_logs")
     if cursor.fetchone()[0] == 0:
-        base_date = datetime(2026, 8, 22)
-        # 14 days showing gradual accumulation of risk:
-        # Day 1-5: manageable 6-7 hours, low context switches, no late night
-        # Day 6-10: 8-9 hours, rising context switches, weekend work
-        # Day 11-14: 10-12 hours, high switches, post 22:00 work, high load
+        base_date = datetime.now() - timedelta(days=14)
+
         telemetry_samples = [
             (0, 6.2, 14.5, 0.0, 0, 0, 62.0),
             (1, 6.5, 16.0, 0.0, 0, 0, 65.0),
             (2, 7.0, 18.2, 0.0, 0, 1, 68.0),
             (3, 6.8, 17.0, 0.0, 0, 1, 70.0),
             (4, 7.5, 19.5, 0.5, 0, 1, 72.0),
-            (5, 8.2, 24.0, 1.2, 1, 2, 76.0), # Saturday
-            (6, 8.0, 22.5, 1.0, 1, 3, 78.0), # Sunday
+            (5, 8.2, 24.0, 1.2, 1, 2, 76.0),
+            (6, 8.0, 22.5, 1.0, 1, 3, 78.0),
             (7, 8.8, 26.0, 1.5, 0, 4, 81.0),
             (8, 9.2, 29.5, 2.0, 0, 5, 83.0),
             (9, 9.5, 31.0, 2.2, 0, 6, 86.0),
             (10, 10.1, 35.2, 2.8, 0, 7, 89.0),
             (11, 10.8, 38.0, 3.2, 0, 8, 91.0),
             (12, 11.2, 41.5, 3.5, 1, 9, 93.0),
-            (13, 11.8, 44.0, 4.0, 1, 10, 95.0), # Day 14 (critical peak r ~ 0.78)
+            (13, 11.8, 44.0, 4.0, 1, 10, 95.0),
         ]
         for offset, hours, switches, post22, weekend, highload, velocity in telemetry_samples:
             d_str = (base_date + timedelta(days=offset)).strftime("%Y-%m-%d")
@@ -210,13 +219,12 @@ def seed_initial_data(conn):
                 VALUES (?, ?, ?, ?, ?, ?, ?)
             """, (d_str, hours, switches, post22, weekend, highload, velocity))
 
-    # 5. Financial forecast seed
     cursor.execute("SELECT COUNT(*) FROM financial_forecasts")
     if cursor.fetchone()[0] == 0:
         forecast_data = [
             ("2026-07", 7800.0, 8000.0, 8100.0, 0.0, 2000.0),
             ("2026-08", 9200.0, 8500.0, 9400.0, 1500.0, 3500.0),
-            ("2026-09", 11500.0, 9500.0, 4700.0, 4700.0, 6800.0), # Current month
+            ("2026-09", 11500.0, 9500.0, 4700.0, 4700.0, 6800.0),
             ("2026-10", 12800.0, 10000.0, 0.0, 0.0, 9200.0),
             ("2026-11", 13500.0, 10000.0, 0.0, 0.0, 11000.0),
             ("2026-12", 14000.0, 10500.0, 0.0, 0.0, 12500.0)
@@ -226,7 +234,6 @@ def seed_initial_data(conn):
             VALUES (?, ?, ?, ?, ?, ?)
         """, forecast_data)
 
-    # 6. Sample documents for DP-RAG
     cursor.execute("SELECT COUNT(*) FROM documents")
     if cursor.fetchone()[0] == 0:
         docs = [

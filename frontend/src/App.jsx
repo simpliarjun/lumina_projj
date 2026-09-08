@@ -12,20 +12,19 @@ import TaskModal from './components/TaskModal';
 import SubtasksModal from './components/SubtasksModal';
 
 export default function App() {
-  const [activeTab, setActiveTab] = useState('timeline'); // timeline, inbox, ai, health, replan, finance, settings
+  const [activeTab, setActiveTab] = useState('timeline');
   const [tasks, setTasks] = useState([]);
   const [burnoutData, setBurnoutData] = useState(null);
   const [settings, setSettings] = useState({});
   const [prioritizationInfo, setPrioritizationInfo] = useState(null);
 
-  // Apple HIG Theme System: 'light' | 'dark'
   const [theme, setTheme] = useState(() => {
     const saved = localStorage.getItem('luminia_theme');
     if (saved === 'light' || saved === 'dark') return saved;
     if (typeof window !== 'undefined' && window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches) {
       return 'dark';
     }
-    return 'light'; // Default to signature Apple clean off-white (#F5F5F7)
+    return 'light';
   });
 
   useEffect(() => {
@@ -37,30 +36,32 @@ export default function App() {
     setTheme(prev => (prev === 'light' ? 'dark' : 'light'));
   };
 
-  // Modals
   const [isAddModalOpen, setIsAddModalOpen] = useState(false);
   const [addModalDefaultStatus, setAddModalDefaultStatus] = useState('scheduled');
   const [activeSubtasksTask, setActiveSubtasksTask] = useState(null);
 
-  // Energy limit
   const [energyLimit, setEnergyLimit] = useState(20);
 
-  // Load initial sovereign state
   const loadTasks = async () => {
     try {
       const res = await fetch('/api/tasks');
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
       const data = await res.json();
-      setTasks(data);
+      setTasks(Array.isArray(data) ? data : []);
     } catch (e) {
       console.error("Failed to load tasks:", e);
+      setTasks(prev => (Array.isArray(prev) ? prev : []));
     }
   };
 
   const loadBurnout = async () => {
     try {
       const res = await fetch('/api/burnout/status');
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
       const data = await res.json();
-      setBurnoutData(data);
+      if (data && typeof data === 'object' && !data.detail) {
+        setBurnoutData(data);
+      }
     } catch (e) {
       console.error("Failed to load burnout assessment:", e);
     }
@@ -69,10 +70,16 @@ export default function App() {
   const loadSettings = async () => {
     try {
       const res = await fetch('/api/settings');
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
       const data = await res.json();
-      setSettings(data);
-      if (data.daily_energy_limit) {
-        setEnergyLimit(parseInt(data.daily_energy_limit));
+      if (data && typeof data === 'object' && !Array.isArray(data) && !data.detail) {
+        setSettings(data);
+        if (data.daily_energy_limit) {
+          const parsed = parseInt(data.daily_energy_limit);
+          if (!isNaN(parsed) && parsed > 0) {
+            setEnergyLimit(parsed);
+          }
+        }
       }
     } catch (e) {
       console.error("Failed to load settings:", e);
@@ -86,7 +93,6 @@ export default function App() {
     init();
   }, []);
 
-  // Handlers
   const handleToggleComplete = async (task) => {
     const newStatus = task.status === 'completed' ? 'scheduled' : 'completed';
     try {
@@ -95,8 +101,11 @@ export default function App() {
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ status: newStatus })
       });
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
       const updated = await res.json();
-      setTasks(prev => prev.map(t => t.id === updated.id ? updated : t));
+      if (updated && updated.id) {
+        setTasks(prev => prev.map(t => t.id === updated.id ? updated : t));
+      }
     } catch (e) {
       console.error(e);
     }
@@ -104,7 +113,8 @@ export default function App() {
 
   const handleDeleteTask = async (taskId) => {
     try {
-      await fetch(`/api/tasks/${taskId}`, { method: 'DELETE' });
+      const res = await fetch(`/api/tasks/${taskId}`, { method: 'DELETE' });
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
       setTasks(prev => prev.filter(t => t.id !== taskId));
       if (activeSubtasksTask?.id === taskId) {
         setActiveSubtasksTask(null);
@@ -121,8 +131,11 @@ export default function App() {
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(taskData)
       });
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
       const created = await res.json();
-      setTasks(prev => [...prev, created]);
+      if (created && created.id) {
+        setTasks(prev => [...prev, created]);
+      }
     } catch (e) {
       console.error(e);
     }
@@ -139,8 +152,11 @@ export default function App() {
           start_time: time
         })
       });
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
       const updated = await res.json();
-      setTasks(prev => prev.map(t => t.id === updated.id ? updated : t));
+      if (updated && updated.id) {
+        setTasks(prev => prev.map(t => t.id === updated.id ? updated : t));
+      }
     } catch (e) {
       console.error(e);
     }
@@ -151,17 +167,20 @@ export default function App() {
       const res = await fetch(`/api/tasks/${taskId}/toggle-subtask?subtask_id=${subtaskId}`, {
         method: 'POST'
       });
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
       const data = await res.json();
-      setTasks(prev => prev.map(t => {
-        if (t.id === taskId) {
-          const updated = { ...t, subtasks: data.subtasks };
-          if (activeSubtasksTask?.id === taskId) {
-            setActiveSubtasksTask(updated);
+      if (data && Array.isArray(data.subtasks)) {
+        setTasks(prev => prev.map(t => {
+          if (t.id === taskId) {
+            const updated = { ...t, subtasks: data.subtasks };
+            if (activeSubtasksTask?.id === taskId) {
+              setActiveSubtasksTask(updated);
+            }
+            return updated;
           }
-          return updated;
-        }
-        return t;
-      }));
+          return t;
+        }));
+      }
     } catch (e) {
       console.error(e);
     }
@@ -241,25 +260,23 @@ export default function App() {
     setIsAddModalOpen(true);
   };
 
-  // Calculate daily energy points used
   const scheduledTasks = tasks.filter(t => t.status === 'scheduled');
   const energyUsed = scheduledTasks.reduce((acc, t) => acc + (t.is_restorative ? -(t.energy_points || 1) : (t.energy_points || 2)), 0);
   const inboxTasks = tasks.filter(t => t.status === 'inbox');
 
   return (
     <div className="app-container">
-      {/* Apple Translucent Navigation Bar */}
-      <Header 
+
+      <Header
         theme={theme}
         onToggleTheme={toggleTheme}
         energyData={{ used: Math.max(0, energyUsed), limit: energyLimit }}
         burnoutData={burnoutData}
       />
 
-      {/* Main View Area */}
       <main style={{ flex: 1 }}>
         {activeTab === 'timeline' && (
-          <TimelineView 
+          <TimelineView
             tasks={tasks}
             onToggleComplete={handleToggleComplete}
             onDeleteTask={handleDeleteTask}
@@ -270,7 +287,7 @@ export default function App() {
         )}
 
         {activeTab === 'inbox' && (
-          <InboxView 
+          <InboxView
             inboxTasks={inboxTasks}
             onOpenAddModal={handleOpenAddModal}
             onScheduleToTimeline={handleScheduleFromInbox}
@@ -279,7 +296,7 @@ export default function App() {
         )}
 
         {activeTab === 'ai' && (
-          <AIHubView 
+          <AIHubView
             burnoutData={burnoutData}
             onRefreshBurnout={loadBurnout}
             onInjectTasks={loadTasks}
@@ -287,7 +304,7 @@ export default function App() {
         )}
 
         {activeTab === 'health' && (
-          <HealthView 
+          <HealthView
             energyLimit={energyLimit}
             setEnergyLimit={setEnergyLimit}
             scheduledEnergyPoints={Math.max(0, energyUsed)}
@@ -295,7 +312,7 @@ export default function App() {
         )}
 
         {activeTab === 'replan' && (
-          <ReplanView 
+          <ReplanView
             tasks={tasks}
             onReplanAction={handleReplanAction}
           />
@@ -306,7 +323,7 @@ export default function App() {
         )}
 
         {activeTab === 'settings' && (
-          <SettingsView 
+          <SettingsView
             settings={settings}
             theme={theme}
             onToggleTheme={toggleTheme}
@@ -315,24 +332,21 @@ export default function App() {
         )}
       </main>
 
-      {/* Persistent Bottom Floating Dock */}
-      <Dock 
+      <Dock
         activeTab={activeTab}
         setActiveTab={setActiveTab}
         onOpenAddModal={() => handleOpenAddModal('scheduled')}
         inboxCount={inboxTasks.length}
       />
 
-      {/* Apple Sheet Task Creation Modal */}
-      <TaskModal 
+      <TaskModal
         isOpen={isAddModalOpen}
         onClose={() => setIsAddModalOpen(false)}
         onSave={handleCreateTask}
         defaultStatus={addModalDefaultStatus}
       />
 
-      {/* Apple Sheet Subtasks Modal */}
-      <SubtasksModal 
+      <SubtasksModal
         isOpen={Boolean(activeSubtasksTask)}
         onClose={() => setActiveSubtasksTask(null)}
         task={activeSubtasksTask}

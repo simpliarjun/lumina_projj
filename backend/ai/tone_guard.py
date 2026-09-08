@@ -2,11 +2,6 @@ import re
 from typing import Dict, Any
 
 class EmotionalToneGuard:
-    """
-    Emotional Tone Guard (Section 4.4): Protects freelance professional relationships
-    from stress-induced communication degradation by analyzing drafts and generating
-    boundary-preserving, constructive rewrites.
-    """
     def __init__(self):
         self.tense_phrases = [
             "as per my last email", "i already told you", "i don't understand why",
@@ -17,7 +12,7 @@ class EmotionalToneGuard:
     def analyze_tone(self, draft_message: str, client_name: str = "Client") -> Dict[str, Any]:
         text = draft_message.strip()
         lower = text.lower()
-        
+
         detected_flags = []
         for phrase in self.tense_phrases:
             if phrase in lower:
@@ -32,7 +27,6 @@ class EmotionalToneGuard:
         if all_caps_words:
             detected_flags.append(f"Capitalized words ({', '.join(all_caps_words[:3])}) may appear aggressive.")
 
-        # Risk score calculation
         risk_score = 0.1
         if detected_flags:
             risk_score += min(len(detected_flags) * 0.28, 0.75)
@@ -51,7 +45,6 @@ class EmotionalToneGuard:
             tone_label = "Professional & Clear"
             escalation_risk = "Low"
 
-        # Generate constructive rewrite
         rewritten = self._generate_constructive_rewrite(text, client_name, lower)
 
         return {
@@ -68,7 +61,7 @@ class EmotionalToneGuard:
         }
 
     def _generate_constructive_rewrite(self, text: str, client_name: str, lower: str) -> str:
-        # Check intent: deadline pushback, scope dispute, or payment follow-up
+
         if any(w in lower for w in ["pay", "invoice", "money", "late"]):
             return (
                 f"Hi {client_name},\n\n"

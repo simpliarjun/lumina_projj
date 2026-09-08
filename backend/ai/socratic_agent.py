@@ -2,11 +2,6 @@ import re
 from typing import Dict, List, Any
 
 class SocraticScopingAgent:
-    """
-    ALIGNAgent-inspired Socratic Project Scoping & Workflow Decomposition Agent
-    (Tokoli et al. [5] & RO-4). Decomposes raw, unstructured client briefs into
-    rigorous deliverables, identifies ambiguity gaps, and generates schedule-ready tasks.
-    """
     def __init__(self):
         pass
 
@@ -14,10 +9,9 @@ class SocraticScopingAgent:
         cleaned = project_brief.strip()
         words = len(cleaned.split())
 
-        # 1. Diagnostic Gap Identification
         identified_gaps = []
         scope_risks = []
-        
+
         lower_brief = cleaned.lower()
         if "auth" not in lower_brief and "login" not in lower_brief:
             identified_gaps.append("Authentication & RBAC specifications not detailed in brief.")
@@ -35,7 +29,6 @@ class SocraticScopingAgent:
         if not identified_gaps:
             identified_gaps.append("Data migration and staging deployment rollback protocols unspecified.")
 
-        # 2. Derive Complexity & Domain
         if any(w in lower_brief for w in ["ml", "ai", "telemetry", "lstm", "rag", "security", "fintech"]):
             domain = "Applied AI / Security & Systems"
             complexity = 4
@@ -49,14 +42,12 @@ class SocraticScopingAgent:
             complexity = 2
             base_hours = 10.0
 
-        # 3. Socratic Diagnostic Questions
         socratic_questions = [
             f"What is the client's concrete acceptance test for the initial milestone?",
             f"Are there existing non-disclosure agreements (NDAs) that prohibit transmitting client assets to public cloud models?",
             f"What is the agreed hourly overage rate if client revision rounds exceed two iterations?"
         ]
 
-        # 4. Structured Deliverable Decompositions
         title_slug = " ".join(cleaned.split()[:5]).capitalize()
         if not title_slug:
             title_slug = "Client Project Sprint"
@@ -102,18 +93,25 @@ class SocraticScopingAgent:
             }
         ]
 
+        total_hours = 0.0
+        for t in decomposed_tasks:
+            h = t.get("estimated_hours")
+            if isinstance(h, (int, float)):
+                total_hours += float(h)
+
         return {
+
             "project_title": title_slug,
             "domain": domain,
             "estimated_complexity_score": complexity,
-            "total_estimated_hours": sum(t["estimated_hours"] for t in decomposed_tasks),
+            "total_estimated_hours": total_hours,
             "identified_gaps": identified_gaps,
             "scope_creep_risks": scope_risks if scope_risks else ["Client request has high cohesion with low identified risk."],
             "socratic_inquiries": socratic_questions,
             "decomposed_tasks": decomposed_tasks,
             "socratic_summary": (
                 f"Socratic analysis decomposed your brief into {len(decomposed_tasks)} phased milestones "
-                f"totalling ~{sum(t['estimated_hours'] for t in decomposed_tasks):.1f} hours. "
+                f"totalling ~{total_hours:.1f} hours. "
                 f"{len(identified_gaps)} specification gaps were flagged to safeguard against unpaid scope expansion."
             )
         }

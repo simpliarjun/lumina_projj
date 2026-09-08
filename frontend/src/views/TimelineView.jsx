@@ -1,17 +1,17 @@
-import React, { useState } from 'react';
-import { 
-  Sun, 
-  CheckCircle2, 
-  PlusCircle, 
-  Inbox, 
-  Settings, 
-  Code, 
-  Coffee, 
-  Moon, 
-  FileText, 
-  Shield, 
-  Zap, 
-  Check, 
+import React, { useState, useMemo } from 'react';
+import {
+  Sun,
+  CheckCircle2,
+  PlusCircle,
+  Inbox,
+  Settings,
+  Code,
+  Coffee,
+  Moon,
+  FileText,
+  Shield,
+  Zap,
+  Check,
   Trash2,
   ListTodo,
   ChevronRight
@@ -31,53 +31,66 @@ const ICON_MAP = {
   'target': Zap
 };
 
-export default function TimelineView({ 
-  tasks, 
-  onToggleComplete, 
-  onDeleteTask, 
-  onOpenSubtasks, 
+export default function TimelineView({
+  tasks,
+  onToggleComplete,
+  onDeleteTask,
+  onOpenSubtasks,
   onPrioritize,
-  prioritizationInfo 
+  prioritizationInfo
 }) {
-  const [selectedDay, setSelectedDay] = useState(4); // 4 September 2026
+  const [today] = useState(() => new Date());
 
-  const daysOfWeek = [
-    { name: 'Sun', num: 30 },
-    { name: 'Mon', num: 31 },
-    { name: 'Tue', num: 1 },
-    { name: 'Wed', num: 2 },
-    { name: 'Thu', num: 3 },
-    { name: 'Fri', num: 4 },
-    { name: 'Sat', num: 5 },
-  ];
+  const daysOfWeek = useMemo(() => {
+    const dayNames = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+    return Array.from({ length: 7 }, (_, i) => {
+      const d = new Date(today);
+      d.setDate(today.getDate() - today.getDay() + i);
+      return {
+        name: dayNames[d.getDay()],
+        num: d.getDate(),
+        fullDate: d.toISOString().split('T')[0],
+        isToday: d.toDateString() === today.toDateString()
+      };
+    });
+  }, [today]);
 
-  const scheduledTasks = tasks.filter(t => t.status !== 'inbox');
+  const [selectedDay, setSelectedDay] = useState(today.getDate());
+
+  const currentDayObj = daysOfWeek.find(d => d.num === selectedDay);
+  const matchingDateTasks = currentDayObj ? tasks.filter(t => t.status !== 'inbox' && t.scheduled_date === currentDayObj.fullDate) : [];
+  const scheduledTasks = matchingDateTasks.length > 0 ? matchingDateTasks : tasks.filter(t => t.status !== 'inbox');
+
+  const monthNames = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
+  const formattedHeaderDate = currentDayObj
+    ? `${currentDayObj.name}, ${monthNames[today.getMonth()]} ${currentDayObj.num}`
+    : `${today.toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric' })}`;
 
   return (
     <div className="view-content animate-fade-in">
-      {/* Date Header matching Apple Calendar HIG */}
-      <div style={{ 
-        display: 'flex', 
-        alignItems: 'center', 
-        justifyContent: 'space-between', 
-        marginBottom: 'var(--space-5)' 
+
+      <div style={{
+        display: 'flex',
+        alignItems: 'center',
+        justifyContent: 'space-between',
+        marginBottom: 'var(--space-5)'
       }}>
         <div>
           <div style={{ fontSize: 'var(--text-footnote)', fontWeight: '500', color: 'var(--apple-blue)', textTransform: 'uppercase', letterSpacing: '0.04em' }}>
             Schedule
           </div>
-          <h2 style={{ 
-            fontSize: 'var(--text-title-1)', 
-            fontWeight: '700', 
+          <h2 style={{
+            fontSize: 'var(--text-title-1)',
+            fontWeight: '700',
             letterSpacing: '-0.025em',
             color: 'var(--label-primary)',
             marginTop: '2px'
           }}>
-            Friday, September 4
+            {formattedHeaderDate}
           </h2>
         </div>
 
-        <button 
+        <button
           onClick={onPrioritize}
           id="btn-xgboost-prioritize"
           className="btn-secondary"
@@ -89,7 +102,6 @@ export default function TimelineView({
         </button>
       </div>
 
-      {/* Apple Calendar Style Day Strip */}
       <div style={{
         display: 'grid',
         gridTemplateColumns: 'repeat(7, 1fr)',
@@ -118,17 +130,17 @@ export default function TimelineView({
                 transition: 'all var(--transition-quick)'
               }}
             >
-              <span style={{ 
-                fontSize: 'var(--text-caption)', 
+              <span style={{
+                fontSize: 'var(--text-caption)',
                 fontWeight: isSelected ? '600' : '500',
                 opacity: isSelected ? 0.9 : 0.7,
                 textTransform: 'uppercase'
               }}>
                 {day.name}
               </span>
-              <span style={{ 
-                fontSize: 'var(--text-headline)', 
-                fontWeight: '700', 
+              <span style={{
+                fontSize: 'var(--text-headline)',
+                fontWeight: '700',
                 marginTop: '2px',
                 color: isSelected ? '#FFFFFF' : 'var(--label-primary)'
               }}>
@@ -139,7 +151,6 @@ export default function TimelineView({
         })}
       </div>
 
-      {/* CPL Rest Alert if active */}
       {prioritizationInfo?.cpl_recommendation && (
         <div style={{
           backgroundColor: 'var(--apple-blue-subtle)',
@@ -164,7 +175,6 @@ export default function TimelineView({
         </div>
       )}
 
-      {/* Vertical Timeline Stream (Apple Reminders Inset List Style) */}
       <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-3)' }}>
         {scheduledTasks.length === 0 ? (
           <div className="card" style={{ textAlign: 'center', padding: 'var(--space-12) var(--space-6)', color: 'var(--label-secondary)' }}>
@@ -184,7 +194,7 @@ export default function TimelineView({
 
             return (
               <React.Fragment key={task.id}>
-                {/* Rest Break Interval */}
+
                 {task.start_time === '14:30' && (
                   <div style={{
                     display: 'flex',
@@ -200,7 +210,7 @@ export default function TimelineView({
                   </div>
                 )}
 
-                <div 
+                <div
                   className="card"
                   style={{
                     display: 'flex',
@@ -211,7 +221,7 @@ export default function TimelineView({
                     transition: 'opacity var(--transition-quick)'
                   }}
                 >
-                  {/* Completion Ring (Apple Reminders Style) */}
+
                   <button
                     className={`completion-check-ring ${isCompleted ? 'checked' : ''}`}
                     onClick={() => onToggleComplete(task)}
@@ -222,7 +232,6 @@ export default function TimelineView({
                     {isCompleted && <Check size={12} strokeWidth={3} />}
                   </button>
 
-                  {/* Task Details */}
                   <div style={{ flex: 1, minWidth: 0 }}>
                     <div style={{ display: 'flex', alignItems: 'center', gap: 'var(--space-2)', marginBottom: '2px' }}>
                       <span style={{
@@ -234,8 +243,8 @@ export default function TimelineView({
                         {task.start_time || '09:00'}
                       </span>
                       <span style={{ color: 'var(--separator-opaque)' }}>•</span>
-                      <span style={{ 
-                        fontSize: 'var(--text-headline)', 
+                      <span style={{
+                        fontSize: 'var(--text-headline)',
                         fontWeight: '600',
                         color: 'var(--label-primary)',
                         textDecoration: isCompleted ? 'line-through' : 'none'
@@ -245,9 +254,9 @@ export default function TimelineView({
                     </div>
 
                     {task.description && (
-                      <p style={{ 
-                        fontSize: 'var(--text-subheadline)', 
-                        color: 'var(--label-secondary)', 
+                      <p style={{
+                        fontSize: 'var(--text-subheadline)',
+                        color: 'var(--label-secondary)',
                         marginTop: '2px',
                         overflow: 'hidden',
                         textOverflow: 'ellipsis',
@@ -262,9 +271,8 @@ export default function TimelineView({
                         {task.category || 'Work'}
                       </span>
 
-                      {/* Subtasks Progress */}
                       {subtasks.length > 0 && (
-                        <button 
+                        <button
                           onClick={() => onOpenSubtasks(task)}
                           className="tag-chip tag-blue"
                           title="View subtasks"
@@ -277,7 +285,6 @@ export default function TimelineView({
                     </div>
                   </div>
 
-                  {/* Right Actions */}
                   <div style={{ display: 'flex', alignItems: 'center', gap: 'var(--space-2)' }}>
                     <div style={{
                       width: '28px',
@@ -294,10 +301,10 @@ export default function TimelineView({
 
                     <button
                       onClick={() => onDeleteTask(task.id)}
-                      style={{ 
-                        color: 'var(--label-tertiary)', 
-                        padding: '6px', 
-                        borderRadius: 'var(--radius-control)' 
+                      style={{
+                        color: 'var(--label-tertiary)',
+                        padding: '6px',
+                        borderRadius: 'var(--radius-control)'
                       }}
                       title="Delete task"
                       aria-label="Delete task"

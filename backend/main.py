@@ -1,7 +1,11 @@
+
 from fastapi import FastAPI, Request
+
 from fastapi.responses import JSONResponse
+
 from fastapi.middleware.cors import CORSMiddleware
 from contextlib import asynccontextmanager
+
 import uvicorn
 import os
 
@@ -10,7 +14,7 @@ from .routes import tasks, burnout, rag, ergonomics, socratic, tone, finance, se
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
-    # Initialize SQLite database and load seeds on startup
+
     init_db()
     print("✨ Luminia OS Backend online. Local-first sovereign runtime active.")
     yield
@@ -23,7 +27,6 @@ app = FastAPI(
     lifespan=lifespan
 )
 
-# Configure secure CORS origins for sovereign local-first runtime
 allowed_origins_env = os.getenv("LUMINIA_ALLOWED_ORIGINS", "")
 if allowed_origins_env:
     allowed_origins = [orig.strip() for orig in allowed_origins_env.split(",") if orig.strip()]
@@ -43,9 +46,19 @@ app.add_middleware(
     allow_headers=["*"],
 )
 
+@app.middleware("http")
+async def add_security_headers(request: Request, call_next):
+    response = await call_next(request)
+    response.headers["X-Content-Type-Options"] = "nosniff"
+    response.headers["X-Frame-Options"] = "SAMEORIGIN"
+    response.headers["Referrer-Policy"] = "strict-origin-when-cross-origin"
+    response.headers["Permissions-Policy"] = "camera=(self), microphone=(), geolocation=()"
+    response.headers["X-XSS-Protection"] = "1; mode=block"
+    return response
+
 @app.exception_handler(Exception)
 async def global_exception_handler(request, exc: Exception):
-    # Log sanitized error message without exposing internal system details to client
+
     import logging
     logging.getLogger("luminia.security").error(f"Internal error on {request.method} {request.url.path}: {exc}")
     return JSONResponse(
@@ -55,7 +68,6 @@ async def global_exception_handler(request, exc: Exception):
 
 from fastapi.staticfiles import StaticFiles
 
-# Register modular routers
 app.include_router(tasks.router)
 app.include_router(burnout.router)
 app.include_router(rag.router)
@@ -74,10 +86,25 @@ def api_health():
         "version": "1.0.0"
     }
 
-# Mount frontend production build if available
+from fastapi.responses import FileResponse
+
 frontend_dist = os.path.join(os.path.dirname(os.path.dirname(__file__)), "frontend", "dist")
 if os.path.exists(frontend_dist):
-    app.mount("/", StaticFiles(directory=frontend_dist, html=True), name="frontend")
+    assets_dir = os.path.join(frontend_dist, "assets")
+    if os.path.exists(assets_dir):
+        app.mount("/assets", StaticFiles(directory=assets_dir), name="assets")
+
+    @app.get("/{full_path:path}")
+    def serve_spa(full_path: str):
+        if full_path.startswith("api/") or full_path == "api":
+            return JSONResponse(status_code=404, content={"detail": "API endpoint not found"})
+        target_file = os.path.join(frontend_dist, full_path)
+        if full_path and os.path.isfile(target_file):
+            return FileResponse(target_file)
+        index_file = os.path.join(frontend_dist, "index.html")
+        if os.path.isfile(index_file):
+            return FileResponse(index_file)
+        return JSONResponse(status_code=404, content={"detail": "Frontend index.html not found"})
 else:
     @app.get("/")
     def root():

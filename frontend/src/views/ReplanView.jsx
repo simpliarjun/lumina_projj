@@ -4,9 +4,14 @@ import { Inbox, Trash2, Check, ArrowRight, RotateCw } from 'lucide-react';
 export default function ReplanView({ tasks, onReplanAction }) {
   const incompleteTasks = tasks.filter(t => t.status === 'scheduled');
 
+  const handleRescheduleTomorrow = (taskId) => {
+    const tomorrowStr = new Date(Date.now() + 86400000).toISOString().split('T')[0];
+    onReplanAction(taskId, 'reschedule', tomorrowStr, '10:00');
+  };
+
   return (
     <div className="view-content animate-fade-in" style={{ maxWidth: '680px', margin: '0 auto' }}>
-      {/* Header */}
+
       <div style={{ marginBottom: 'var(--space-5)' }}>
         <div style={{ fontSize: 'var(--text-footnote)', fontWeight: '500', color: 'var(--apple-blue)', textTransform: 'uppercase', letterSpacing: '0.04em' }}>
           Triage
@@ -16,7 +21,6 @@ export default function ReplanView({ tasks, onReplanAction }) {
         </h2>
       </div>
 
-      {/* Instructional Overview Card */}
       <div className="card" style={{ marginBottom: 'var(--space-6)' }}>
         <div style={{ display: 'flex', alignItems: 'center', gap: 'var(--space-3)', marginBottom: 'var(--space-2)' }}>
           <RotateCw size={18} color="var(--apple-blue)" strokeWidth={2.2} />
@@ -26,7 +30,6 @@ export default function ReplanView({ tasks, onReplanAction }) {
           Review pending agenda items from your previous schedule and decide whether to reschedule them, return them to your inbox queue, or mark them as completed.
         </p>
 
-        {/* Legend / Action Guide */}
         <div style={{
           display: 'grid',
           gridTemplateColumns: 'repeat(4, 1fr)',
@@ -54,15 +57,14 @@ export default function ReplanView({ tasks, onReplanAction }) {
         </div>
       </div>
 
-      {/* Task Queue */}
       <div>
-        <div style={{ 
-          fontSize: 'var(--text-caption)', 
-          fontWeight: '600', 
-          color: 'var(--label-secondary)', 
-          marginBottom: 'var(--space-3)', 
-          textTransform: 'uppercase', 
-          letterSpacing: '0.04em' 
+        <div style={{
+          fontSize: 'var(--text-caption)',
+          fontWeight: '600',
+          color: 'var(--label-secondary)',
+          marginBottom: 'var(--space-3)',
+          textTransform: 'uppercase',
+          letterSpacing: '0.04em'
         }}>
           Incomplete Agenda Items ({incompleteTasks.length})
         </div>
@@ -79,18 +81,18 @@ export default function ReplanView({ tasks, onReplanAction }) {
         ) : (
           <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-3)' }}>
             {incompleteTasks.map((task) => (
-              <div 
+              <div
                 key={task.id}
                 className="card"
                 style={{ padding: 'var(--space-4) var(--space-5)' }}
               >
                 <div style={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', marginBottom: 'var(--space-3)' }}>
                   <div>
-                    <h4 style={{ 
-                      fontSize: 'var(--text-headline)', 
-                      fontWeight: '600', 
+                    <h4 style={{
+                      fontSize: 'var(--text-headline)',
+                      fontWeight: '600',
                       marginBottom: '2px',
-                      color: 'var(--label-primary)' 
+                      color: 'var(--label-primary)'
                     }}>
                       {task.title}
                     </h4>
@@ -104,7 +106,6 @@ export default function ReplanView({ tasks, onReplanAction }) {
                   </span>
                 </div>
 
-                {/* Restrained Apple Action Buttons */}
                 <div style={{
                   display: 'grid',
                   gridTemplateColumns: 'repeat(4, 1fr)',
@@ -124,7 +125,7 @@ export default function ReplanView({ tasks, onReplanAction }) {
 
                   <button
                     className="btn-triage"
-                    onClick={() => onReplanAction(task.id, 'reschedule', '2026-09-05', '10:00')}
+                    onClick={() => handleRescheduleTomorrow(task.id)}
                     style={{ color: 'var(--apple-orange)' }}
                     title="Reschedule for tomorrow"
                   >

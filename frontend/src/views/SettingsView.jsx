@@ -33,7 +33,7 @@ export default function SettingsView({ settings, theme, onToggleTheme, onUpdateS
 
   return (
     <div className="view-content animate-fade-in" style={{ maxWidth: '640px', margin: '0 auto' }}>
-      {/* Header */}
+
       <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 'var(--space-5)' }}>
         <div>
           <div style={{ fontSize: 'var(--text-footnote)', fontWeight: '500', color: 'var(--apple-blue)', textTransform: 'uppercase', letterSpacing: '0.04em' }}>
@@ -45,9 +45,9 @@ export default function SettingsView({ settings, theme, onToggleTheme, onUpdateS
         </div>
 
         {savedMessage && (
-          <span style={{ 
-            fontSize: 'var(--text-caption)', 
-            color: 'var(--apple-green)', 
+          <span style={{
+            fontSize: 'var(--text-caption)',
+            color: 'var(--apple-green)',
             backgroundColor: 'var(--apple-green-subtle)',
             padding: '4px 10px',
             borderRadius: 'var(--radius-pill)',
@@ -61,7 +61,6 @@ export default function SettingsView({ settings, theme, onToggleTheme, onUpdateS
         )}
       </div>
 
-      {/* 1. APPEARANCE (Apple iOS Style) */}
       <div className="card" style={{ marginBottom: 'var(--space-5)' }}>
         <span className="card-title">Appearance</span>
         <p className="card-subtitle" style={{ marginBottom: 'var(--space-4)' }}>
@@ -88,7 +87,6 @@ export default function SettingsView({ settings, theme, onToggleTheme, onUpdateS
         </div>
       </div>
 
-      {/* 2. NOTIFICATIONS & ALERTS (Apple Inset Grouped Table) */}
       <div className="card" style={{ marginBottom: 'var(--space-5)' }}>
         <div style={{ display: 'flex', alignItems: 'center', gap: 'var(--space-2)', marginBottom: 'var(--space-3)' }}>
           <Bell size={16} color="var(--apple-blue)" strokeWidth={2} />
@@ -96,7 +94,7 @@ export default function SettingsView({ settings, theme, onToggleTheme, onUpdateS
         </div>
 
         <div style={{ display: 'flex', flexDirection: 'column' }}>
-          {/* Row 1 */}
+
           <div style={{
             display: 'flex',
             alignItems: 'center',
@@ -121,7 +119,6 @@ export default function SettingsView({ settings, theme, onToggleTheme, onUpdateS
             </button>
           </div>
 
-          {/* Row 2 */}
           <div style={{
             display: 'flex',
             alignItems: 'center',
@@ -141,7 +138,6 @@ export default function SettingsView({ settings, theme, onToggleTheme, onUpdateS
             </button>
           </div>
 
-          {/* Row 3 */}
           <div style={{
             display: 'flex',
             alignItems: 'center',
@@ -161,7 +157,6 @@ export default function SettingsView({ settings, theme, onToggleTheme, onUpdateS
             </button>
           </div>
 
-          {/* Row 4: Sound Picker */}
           <div style={{
             display: 'flex',
             alignItems: 'center',
@@ -188,7 +183,6 @@ export default function SettingsView({ settings, theme, onToggleTheme, onUpdateS
         </div>
       </div>
 
-      {/* 3. CHRONOTYPE ENERGY MATCHING */}
       <div className="card" style={{ marginBottom: 'var(--space-5)' }}>
         <span className="card-title">Chronotype & Circadian Energy</span>
         <p className="card-subtitle" style={{ marginBottom: 'var(--space-4)' }}>
@@ -203,7 +197,7 @@ export default function SettingsView({ settings, theme, onToggleTheme, onUpdateS
           ].map(chrono => {
             const isSelected = (localSettings.chronotype || "Morning Lark").startsWith(chrono.id);
             return (
-              <div 
+              <div
                 key={chrono.id}
                 onClick={() => handleChange('chronotype', chrono.id)}
                 style={{
@@ -235,7 +229,6 @@ export default function SettingsView({ settings, theme, onToggleTheme, onUpdateS
         </div>
       </div>
 
-      {/* 4. DIFFERENTIAL PRIVACY & SOVEREIGNTY */}
       <div className="card">
         <div style={{ display: 'flex', alignItems: 'center', gap: 'var(--space-2)', marginBottom: 'var(--space-2)' }}>
           <Shield size={16} color="var(--apple-blue)" strokeWidth={2} />

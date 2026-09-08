@@ -42,7 +42,7 @@ export default function HealthView({ energyLimit, setEnergyLimit, scheduledEnerg
 
   return (
     <div className="view-content animate-fade-in" style={{ maxWidth: '680px', margin: '0 auto' }}>
-      {/* View Header */}
+
       <div style={{ marginBottom: 'var(--space-5)' }}>
         <div style={{ fontSize: 'var(--text-footnote)', fontWeight: '500', color: 'var(--apple-blue)', textTransform: 'uppercase', letterSpacing: '0.04em' }}>
           Wellbeing
@@ -52,14 +52,13 @@ export default function HealthView({ energyLimit, setEnergyLimit, scheduledEnerg
         </h2>
       </div>
 
-      {/* 1. ENERGY MONITOR (Apple Health Ring / Budget) */}
       <div className="card" style={{ marginBottom: 'var(--space-6)' }}>
         <div className="card-header">
           <div>
             <span className="card-title">Daily Energy Budget</span>
             <p className="card-subtitle">Caps cognitive load to prevent late-day exhaustion</p>
           </div>
-          <button 
+          <button
             className={`apple-switch ${enabled ? 'checked' : ''}`}
             onClick={() => setEnabled(!enabled)}
             title="Toggle Energy Monitor"
@@ -69,7 +68,6 @@ export default function HealthView({ energyLimit, setEnergyLimit, scheduledEnerg
           </button>
         </div>
 
-        {/* Progress Display */}
         <div style={{ margin: 'var(--space-5) 0 var(--space-4) 0' }}>
           <div style={{ display: 'flex', alignItems: 'baseline', justifyContent: 'space-between', marginBottom: 'var(--space-2)' }}>
             <div style={{ display: 'flex', alignItems: 'baseline', gap: 'var(--space-2)' }}>
@@ -80,10 +78,10 @@ export default function HealthView({ energyLimit, setEnergyLimit, scheduledEnerg
                 / {currentLimit} Energy Points allocated
               </span>
             </div>
-            <span style={{ 
-              fontSize: 'var(--text-headline)', 
-              fontWeight: '600', 
-              color: usagePercentage > 85 ? 'var(--apple-orange)' : 'var(--apple-blue)' 
+            <span style={{
+              fontSize: 'var(--text-headline)',
+              fontWeight: '600',
+              color: usagePercentage > 85 ? 'var(--apple-orange)' : 'var(--apple-blue)'
             }}>
               {usagePercentage}%
             </span>
@@ -100,7 +98,6 @@ export default function HealthView({ energyLimit, setEnergyLimit, scheduledEnerg
           </div>
         </div>
 
-        {/* Energy Limit Stepper / Slider */}
         <div style={{
           borderTop: '1px solid var(--separator)',
           paddingTop: 'var(--space-4)',
@@ -119,24 +116,24 @@ export default function HealthView({ energyLimit, setEnergyLimit, scheduledEnerg
 
           <div style={{ display: 'flex', alignItems: 'center', gap: 'var(--space-3)' }}>
             <div style={{ display: 'flex', alignItems: 'center', gap: 'var(--space-1)' }}>
-              <button 
-                className="stepper-btn" 
+              <button
+                className="stepper-btn"
                 onClick={() => setCurrentLimit(Math.max(10, currentLimit - 2))}
                 aria-label="Decrease energy limit"
               >
                 -
               </button>
-              <span style={{ 
-                minWidth: '40px', 
-                textAlign: 'center', 
-                fontWeight: '600', 
+              <span style={{
+                minWidth: '40px',
+                textAlign: 'center',
+                fontWeight: '600',
                 fontSize: 'var(--text-headline)',
-                fontVariantNumeric: 'tabular-nums' 
+                fontVariantNumeric: 'tabular-nums'
               }}>
                 {currentLimit}
               </span>
-              <button 
-                className="stepper-btn" 
+              <button
+                className="stepper-btn"
                 onClick={() => setCurrentLimit(Math.min(30, currentLimit + 2))}
                 aria-label="Increase energy limit"
               >
@@ -144,8 +141,8 @@ export default function HealthView({ energyLimit, setEnergyLimit, scheduledEnerg
               </button>
             </div>
 
-            <button 
-              className="btn-primary" 
+            <button
+              className="btn-primary"
               onClick={handleSaveLimit}
               style={{ fontSize: 'var(--text-footnote)' }}
             >
@@ -155,7 +152,6 @@ export default function HealthView({ energyLimit, setEnergyLimit, scheduledEnerg
         </div>
       </div>
 
-      {/* 2. ERGONOMIC & POSTURE MONITOR (Apple Vision / On-Device OpenCV) */}
       <div className="card">
         <div className="card-header">
           <div>
@@ -174,7 +170,7 @@ export default function HealthView({ energyLimit, setEnergyLimit, scheduledEnerg
           marginTop: 'var(--space-4)',
           marginBottom: 'var(--space-5)'
         }}>
-          {/* Posture Status */}
+
           <div style={{
             padding: 'var(--space-4)',
             backgroundColor: 'var(--system-fill)',
@@ -192,7 +188,6 @@ export default function HealthView({ energyLimit, setEnergyLimit, scheduledEnerg
             </div>
           </div>
 
-          {/* Screen Distance */}
           <div style={{
             padding: 'var(--space-4)',
             backgroundColor: 'var(--system-fill)',
@@ -210,7 +205,6 @@ export default function HealthView({ energyLimit, setEnergyLimit, scheduledEnerg
             </div>
           </div>
 
-          {/* Blink Rate */}
           <div style={{
             padding: 'var(--space-4)',
             backgroundColor: 'var(--system-fill)',
@@ -229,7 +223,6 @@ export default function HealthView({ energyLimit, setEnergyLimit, scheduledEnerg
           </div>
         </div>
 
-        {/* 20-20-20 Rule Guidance */}
         <div style={{
           padding: 'var(--space-3) var(--space-4)',
           backgroundColor: 'var(--system-fill)',

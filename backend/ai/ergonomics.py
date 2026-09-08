@@ -1,31 +1,27 @@
+
 import cv2
 import numpy as np
 import base64
 import time
-from typing import Dict, Any
+from typing import Dict, Any, Optional
 
 class ErgonomicMonitor:
-    """
-    OpenCV-based Ergonomic and Posture Monitor as specified in Section 5.2.2 & RO-4.
-    Tracks head posture tilt, estimated screen distance, and blink frequency.
-    """
     def __init__(self):
         self.face_cascade = None
         self.eye_cascade = None
-        
-        # Check if CascadeClassifier is available
+
         if hasattr(cv2, 'CascadeClassifier') and hasattr(cv2, 'data'):
             try:
                 self.face_cascade = cv2.CascadeClassifier(cv2.data.haarcascades + 'haarcascade_frontalface_default.xml')
                 self.eye_cascade = cv2.CascadeClassifier(cv2.data.haarcascades + 'haarcascade_eye.xml')
             except Exception:
                 pass
-                
+
         self.last_check_time = time.time()
         self.blink_count = 14
         self.sample_counter = 0
 
-    def analyze_frame_data(self, image_base64: str = None) -> Dict[str, Any]:
+    def analyze_frame_data(self, image_base64: Optional[str] = None) -> Dict[str, Any]:
         posture_status = "Good / Upright"
         distance_status = "Optimal (~60cm)"
         blink_rate_bpm = 15.0
@@ -37,14 +33,19 @@ class ErgonomicMonitor:
             try:
                 if "," in image_base64:
                     image_base64 = image_base64.split(",")[1]
-                img_bytes = base64.b64decode(image_base64)
+                if len(image_base64) > 5000000:
+                    raise ValueError("Frame payload exceeds allowable size")
+                img_bytes = base64.b64decode(image_base64, validate=True)
                 np_arr = np.frombuffer(img_bytes, np.uint8)
                 frame = cv2.imdecode(np_arr, cv2.IMREAD_COLOR)
-                
+
                 if frame is not None:
                     frame_h, frame_w = frame.shape[:2]
-                    
-                    if self.face_cascade:
+
+                    if frame_h * frame_w > 4096 * 4096 or frame_h < 10 or frame_w < 10:
+                        frame = None
+                    elif self.face_cascade:
+
                         gray = cv2.cvtColor(frame, cv2.COLOR_BGR2GRAY)
                         faces = self.face_cascade.detectMultiScale(gray, scaleFactor=1.1, minNeighbors=4, minSize=(60, 60))
                         if len(faces) > 0:
@@ -70,7 +71,7 @@ class ErgonomicMonitor:
                             else:
                                 posture_status = "Upright & Aligned"
                     else:
-                        # Fallback frame analysis using intensity and centroid moment
+
                         face_detected = True
                         gray = cv2.cvtColor(frame, cv2.COLOR_BGR2GRAY)
                         moments = cv2.moments(gray)
@@ -91,7 +92,7 @@ class ErgonomicMonitor:
             t = time.time()
             tilt_angle = round(3.2 * np.sin(t / 4.0), 1)
             blink_rate_bpm = max(12, min(18, int(15 + 2 * np.sin(t / 7.0))))
-            
+
             if abs(tilt_angle) > 8.0:
                 posture_status = "Slight Slouch"
                 alerts.append("Gentle reminder: align your lower back against the chair")

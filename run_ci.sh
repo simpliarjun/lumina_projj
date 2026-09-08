@@ -1,9 +1,6 @@
 #!/usr/bin/env bash
 set -e
 
-# Luminia OS - Sovereign AI Operating System
-# Robust Local CI/CD Pipeline Test Runner
-
 DIR="$( cd "$( dirname "${BASH_SOURCE[0]}" )" >/dev/null 2>&1 && pwd )"
 cd "$DIR"
 
@@ -12,24 +9,27 @@ RED='\033[0;31m'
 BLUE='\033[0;34m'
 YELLOW='\033[1;33m'
 BOLD='\033[1m'
-NC='\033[0m' # No Color
+NC='\033[0m'
 
 echo -e "${BLUE}${BOLD}======================================================${NC}"
 echo -e "${BLUE}${BOLD}   Luminia Sovereign OS - Comprehensive CI/CD Runner   ${NC}"
 echo -e "${BLUE}${BOLD}======================================================${NC}"
 
-# Stage 1: Python Syntax & Bytecode Compilation
+if [ ! -d "$DIR/venv" ]; then
+    echo -e "${YELLOW}ℹ Bootstrapping virtual environment for CI...${NC}"
+    python3 -m venv "$DIR/venv"
+    "$DIR/venv/bin/pip" install -r "$DIR/requirements.txt"
+fi
+
 echo -e "\n${BLUE}[1/5] Validating Python Bytecode & Syntax...${NC}"
 "$DIR/venv/bin/python" -m compileall backend/ -q
 echo -e "${GREEN}✓ All backend Python modules compiled without syntax errors.${NC}"
 
-# Stage 2: Frontend Linting (Oxlint)
 echo -e "\n${BLUE}[2/5] Running Frontend Linter (oxlint)...${NC}"
 cd "$DIR/frontend"
 npm run lint
 echo -e "${GREEN}✓ Frontend linting passed with 0 errors.${NC}"
 
-# Stage 3: Frontend Production Build (Vite)
 echo -e "\n${BLUE}[3/5] Verifying Frontend Production Compilation (vite build)...${NC}"
 npm run build
 if [ ! -f "$DIR/frontend/dist/index.html" ]; then
@@ -39,18 +39,15 @@ fi
 echo -e "${GREEN}✓ Production bundle compiled into frontend/dist/.${NC}"
 cd "$DIR"
 
-# Stage 4: Backend AI Engines & API Test Suite (Pytest)
 echo -e "\n${BLUE}[4/5] Running Backend & AI Engines Pytest Suite...${NC}"
 PYTHONPATH="$DIR" "$DIR/venv/bin/pytest" "$DIR/backend/tests/test_luminia.py" -v --tb=short
 echo -e "${GREEN}✓ All 15 unit and AI integration test specifications passed.${NC}"
 
-# Stage 5: End-to-End Live Integration Probing
 echo -e "\n${BLUE}[5/5] Executing Live End-to-End System Smoke Probes...${NC}"
 
 PORT=8000
 SERVER_SPAWNED=0
 
-# Check if port 8000 is currently answering /api/health
 if curl -s -f http://127.0.0.1:$PORT/api/health > /dev/null 2>&1; then
     echo -e "${GREEN}✓ Detected active daemon on port $PORT. Running probes against running instance...${NC}"
 else
@@ -78,7 +75,6 @@ else
     fi
 fi
 
-# Execute probe matrix
 echo -n "  • Probing /api/health... "
 curl -f -s -S http://127.0.0.1:$PORT/api/health | grep -q "Operational" && echo -e "${GREEN}OK${NC}"
 
@@ -103,7 +99,6 @@ curl -f -s -S http://127.0.0.1:$PORT/api/ergonomics/status | grep -q "posture_st
 echo -n "  • Probing / (Static Single Page Application Mount)... "
 curl -f -s -S http://127.0.0.1:$PORT/ | grep -qi "html" && echo -e "${GREEN}OK${NC}"
 
-# Clean up ephemeral server if spawned
 if [ $SERVER_SPAWNED -eq 1 ]; then
     kill $EPHEMERAL_PID 2>/dev/null || true
     SERVER_SPAWNED=0

@@ -61,7 +61,7 @@ export default function FinanceView() {
 
   return (
     <div className="view-content animate-fade-in" style={{ maxWidth: '780px', margin: '0 auto' }}>
-      {/* View Header */}
+
       <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 'var(--space-5)' }}>
         <div>
           <div style={{ fontSize: 'var(--text-footnote)', fontWeight: '500', color: 'var(--apple-blue)', textTransform: 'uppercase', letterSpacing: '0.04em' }}>
@@ -72,8 +72,8 @@ export default function FinanceView() {
           </h2>
         </div>
 
-        <button 
-          className="btn-primary" 
+        <button
+          className="btn-primary"
           onClick={() => setShowAddClient(!showAddClient)}
           style={{ gap: 'var(--space-2)' }}
         >
@@ -82,22 +82,21 @@ export default function FinanceView() {
         </button>
       </div>
 
-      {/* Apple Wallet Style Metric Grid */}
       <div style={{
         display: 'grid',
         gridTemplateColumns: 'repeat(3, 1fr)',
         gap: 'var(--space-4)',
         marginBottom: 'var(--space-6)'
       }}>
-        {/* September Projection */}
+
         <div className="card">
           <div style={{ fontSize: 'var(--text-caption)', fontWeight: '500', color: 'var(--label-secondary)' }}>
             September Projected
           </div>
-          <div style={{ 
-            fontSize: 'var(--text-title-1)', 
-            fontWeight: '700', 
-            letterSpacing: '-0.025em', 
+          <div style={{
+            fontSize: 'var(--text-title-1)',
+            fontWeight: '700',
+            letterSpacing: '-0.025em',
             color: 'var(--apple-green)',
             margin: 'var(--space-1) 0'
           }}>
@@ -108,15 +107,14 @@ export default function FinanceView() {
           </div>
         </div>
 
-        {/* Outstanding Invoices */}
         <div className="card">
           <div style={{ fontSize: 'var(--text-caption)', fontWeight: '500', color: 'var(--label-secondary)' }}>
             Outstanding Invoices
           </div>
-          <div style={{ 
-            fontSize: 'var(--text-title-1)', 
-            fontWeight: '700', 
-            letterSpacing: '-0.025em', 
+          <div style={{
+            fontSize: 'var(--text-title-1)',
+            fontWeight: '700',
+            letterSpacing: '-0.025em',
             color: 'var(--apple-orange)',
             margin: 'var(--space-1) 0'
           }}>
@@ -127,15 +125,14 @@ export default function FinanceView() {
           </div>
         </div>
 
-        {/* Pipeline Value */}
         <div className="card">
           <div style={{ fontSize: 'var(--text-caption)', fontWeight: '500', color: 'var(--label-secondary)' }}>
             Active Retainers
           </div>
-          <div style={{ 
-            fontSize: 'var(--text-title-1)', 
-            fontWeight: '700', 
-            letterSpacing: '-0.025em', 
+          <div style={{
+            fontSize: 'var(--text-title-1)',
+            fontWeight: '700',
+            letterSpacing: '-0.025em',
             color: 'var(--label-primary)',
             margin: 'var(--space-1) 0'
           }}>
@@ -147,28 +144,27 @@ export default function FinanceView() {
         </div>
       </div>
 
-      {/* Add Client Inline Form */}
       {showAddClient && (
         <div className="card" style={{ marginBottom: 'var(--space-6)', backgroundColor: 'var(--system-fill)' }}>
           <div className="card-title" style={{ marginBottom: 'var(--space-3)' }}>Add Client Account</div>
           <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: 'var(--space-3)', marginBottom: 'var(--space-3)' }}>
-            <input 
-              type="text" 
-              placeholder="Contact Name" 
-              value={newClientName} 
-              onChange={(e) => setNewClientName(e.target.value)} 
+            <input
+              type="text"
+              placeholder="Contact Name"
+              value={newClientName}
+              onChange={(e) => setNewClientName(e.target.value)}
             />
-            <input 
-              type="text" 
-              placeholder="Company" 
-              value={newClientCompany} 
-              onChange={(e) => setNewClientCompany(e.target.value)} 
+            <input
+              type="text"
+              placeholder="Company"
+              value={newClientCompany}
+              onChange={(e) => setNewClientCompany(e.target.value)}
             />
-            <input 
-              type="number" 
-              placeholder="Hourly Rate ($)" 
-              value={newClientRate} 
-              onChange={(e) => setNewClientRate(e.target.value)} 
+            <input
+              type="number"
+              placeholder="Hourly Rate ($)"
+              value={newClientRate}
+              onChange={(e) => setNewClientRate(e.target.value)}
             />
           </div>
           <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 'var(--space-2)' }}>
@@ -178,7 +174,6 @@ export default function FinanceView() {
         </div>
       )}
 
-      {/* 6-Month Cashflow Trajectory (Apple Health / Numbers Style Bar Chart) */}
       <div className="card" style={{ marginBottom: 'var(--space-6)' }}>
         <div className="card-header">
           <div>
@@ -190,11 +185,11 @@ export default function FinanceView() {
           </span>
         </div>
 
-        <div style={{ 
-          display: 'flex', 
-          alignItems: 'flex-end', 
-          gap: 'var(--space-4)', 
-          height: '140px', 
+        <div style={{
+          display: 'flex',
+          alignItems: 'flex-end',
+          gap: 'var(--space-4)',
+          height: '140px',
           padding: 'var(--space-4) 0 var(--space-2) 0',
           borderBottom: '1px solid var(--separator)'
         }}>
@@ -214,11 +209,11 @@ export default function FinanceView() {
                   borderRadius: '4px 4px 0 0',
                   transition: 'height var(--transition-base)'
                 }} />
-                <span style={{ 
-                  fontSize: 'var(--text-caption-2)', 
-                  color: isCurrent ? 'var(--label-primary)' : 'var(--label-tertiary)', 
+                <span style={{
+                  fontSize: 'var(--text-caption-2)',
+                  color: isCurrent ? 'var(--label-primary)' : 'var(--label-tertiary)',
                   fontWeight: isCurrent ? '700' : '500',
-                  marginTop: '6px' 
+                  marginTop: '6px'
                 }}>
                   {fc.month.slice(5)}
                 </span>
@@ -228,7 +223,6 @@ export default function FinanceView() {
         </div>
       </div>
 
-      {/* Client Accounts Table */}
       <div className="card">
         <div className="card-header">
           <span className="card-title">Active Client Relationships</span>
@@ -266,7 +260,7 @@ export default function FinanceView() {
                     Paid in Full
                   </span>
                 )}
-                
+
                 <span className="tag-chip tag-blue">
                   Health: {Math.round(c.relationship_health_score * 100)}%
                 </span>

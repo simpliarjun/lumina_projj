@@ -1,9 +1,13 @@
 import math
 import re
+import hashlib
 import numpy as np
 from typing import List, Dict, Any, Tuple
 
 EMBEDDING_DIM = 384
+
+def _deterministic_token_hash(token_str: str) -> int:
+    return int(hashlib.sha256(token_str.encode("utf-8")).hexdigest()[:8], 16)
 
 def clean_text(text: str) -> str:
     return re.sub(r'\s+', ' ', text).strip()
@@ -22,33 +26,29 @@ def chunk_text(text: str, max_tokens: int = 512, overlap: int = 50) -> List[str]
     return chunks
 
 class LocalEmbedder:
-    """
-    Zero-network local semantic vector encoder producing 384-dimensional dense normalized embeddings.
-    Combines character n-gram hashing and term frequency subspacing for robust local cosine similarity.
-    """
     def __init__(self, dim: int = EMBEDDING_DIM):
         self.dim = dim
         np.random.seed(42)
-        # Random projection matrix for hashing semantic features
+
         self.proj = np.random.randn(2048, dim) / math.sqrt(2048)
 
     def encode(self, text: str) -> np.ndarray:
-        tokens = re.findall(r'\b[a-zA-Z0-9_\-\']+\b', text.lower())
+        tokens = re.findall(r'\b\w+\b', (text or "").lower(), flags=re.UNICODE)
         feat = np.zeros(2048, dtype=np.float32)
         if not tokens:
-            vec = np.random.randn(self.dim).astype(np.float32)
-            return vec / (np.linalg.norm(vec) + 1e-7)
-            
+            vec = np.zeros(self.dim, dtype=np.float32)
+            vec[0] = 1.0
+            return vec
+
         for tok in tokens:
-            # Token hash
-            idx1 = abs(hash(tok)) % 2048
+
+            idx1 = _deterministic_token_hash(tok) % 2048
             feat[idx1] += 1.0
-            # Bigram sub-hash
+
             if len(tok) > 3:
-                idx2 = abs(hash(tok[:3])) % 2048
+                idx2 = _deterministic_token_hash(tok[:3]) % 2048
                 feat[idx2] += 0.5
-        
-        # Project into 384-dim
+
         vec = np.dot(feat, self.proj).astype(np.float32)
         norm = np.linalg.norm(vec)
         if norm > 0:
@@ -58,10 +58,6 @@ class LocalEmbedder:
 embedder = LocalEmbedder()
 
 class DPRAGPipeline:
-    """
-    Differentially Private Retrieval-Augmented Generation pipeline.
-    Operationalizes the Exponential Mechanism of Grislain [2] for (epsilon, delta)-DP knowledge retrieval.
-    """
     def __init__(self):
         self.embedder = embedder
 
@@ -76,49 +72,65 @@ class DPRAGPipeline:
         epsilon: float = 1.0,
         top_k: int = 3
     ) -> Dict[str, Any]:
-        """
-        Applies calibrated exponential mechanism to chunk similarity scores.
-        Selection probability P(d_i) proportional to exp(epsilon * sim(q, d_i) / (2 * delta_u)).
-        """
-        if not chunks:
+        if not chunks or top_k <= 0:
             return {
+                "query": query,
                 "results": [],
+                "synthesized_answer": "No relevant documents found within private threshold.",
                 "privacy_stats": {
                     "epsilon": epsilon,
                     "delta": 1e-5,
                     "mechanism": "Exponential Mechanism (Grislain 2024)",
                     "entropy": 0.0,
-                    "privacy_tier": self._get_privacy_tier(epsilon)
+                    "privacy_tier": self._get_privacy_tier(epsilon),
+                    "cloud_leakage_risk": "0.0% (Air-Gapped On-Device)"
                 }
             }
 
         q_vec = self.embedder.encode(query)
-        
+
         scores = []
         for ch in chunks:
             ch_vec = ch["embedding"]
             sim = self.compute_similarity(q_vec, ch_vec)
             scores.append(sim)
-            
+
         scores = np.array(scores, dtype=np.float64)
         num_items = len(scores)
 
-        # Global sensitivity delta_u of cosine similarity scoring function
-        # Bounded between -1 and 1, sensitivity scaled across dataset
         delta_u = 2.0 / max(num_items, 1)
 
-        # Exponential weights: exp(epsilon * u(q, d) / (2 * delta_u))
-        # Stabilize by subtracting max to prevent floating overflow
         scaled_utilities = (epsilon * scores) / (2.0 * delta_u)
         max_util = np.max(scaled_utilities)
         exp_weights = np.exp(scaled_utilities - max_util)
-        probs = exp_weights / np.sum(exp_weights)
+        sum_weights = np.sum(exp_weights)
+        if np.isnan(sum_weights) or sum_weights <= 0:
+            probs = np.ones(num_items, dtype=np.float64) / num_items
+        else:
+            probs = exp_weights / sum_weights
+            if np.any(np.isnan(probs)):
+                probs = np.ones(num_items, dtype=np.float64) / num_items
 
-        # Compute Shannon entropy of retrieval distribution to assess perturbation
         entropy = -float(np.sum(probs * np.log2(probs + 1e-12)))
 
-        # Sample top_k without replacement according to DP distribution
-        k_val = min(top_k, num_items)
+        if top_k <= 0 or num_items == 0:
+            return {
+                "query": query,
+                "results": [],
+                "synthesized_answer": "No relevant documents found within private threshold.",
+                "privacy_stats": {
+                    "epsilon": epsilon,
+                    "delta": 1e-5,
+                    "mechanism": "Exponential Mechanism (Grislain [2])",
+                    "global_sensitivity_delta_u": round(float(delta_u), 4),
+                    "distribution_entropy": round(entropy, 3),
+                    "fidelity_to_unperturbed": 0.0,
+                    "privacy_tier": self._get_privacy_tier(epsilon),
+                    "cloud_leakage_risk": "0.0% (Air-Gapped On-Device)"
+                }
+            }
+
+        k_val = max(1, min(top_k, num_items))
         selected_indices = np.random.choice(
             num_items,
             size=k_val,
@@ -126,9 +138,8 @@ class DPRAGPipeline:
             p=probs
         )
 
-        # Also get deterministic unperturbed top_k for benchmarking
         unperturbed_indices = np.argsort(scores)[::-1][:k_val]
-        overlap_with_clean = len(set(selected_indices).intersection(set(unperturbed_indices))) / k_val
+        overlap_with_clean = (len(set(selected_indices).intersection(set(unperturbed_indices))) / k_val) if k_val > 0 else 0.0
 
         results = []
         for rank, idx in enumerate(selected_indices):
@@ -144,7 +155,6 @@ class DPRAGPipeline:
                 "is_nda": chunk.get("is_nda", 1)
             })
 
-        # Generate local private synthesis from the retrieved chunks
         synthesized_answer = self._synthesize_answer(query, results)
 
         return {
@@ -174,19 +184,14 @@ class DPRAGPipeline:
             return "Permissive Privacy (Near-Deterministic Similarity)"
 
     def _synthesize_answer(self, query: str, retrieved: List[Dict[str, Any]]) -> str:
-        """
-        Local Socratic synthesis without any external cloud calls.
-        Extracts the most relevant facts from the retrieved chunks.
-        """
         if not retrieved:
             return "No matching local documents found within the privacy budget."
 
         combined_text = "\n\n".join([f"[{r['document_title']}]: {r['content']}" for r in retrieved])
-        
-        # Match keywords in query to extract specific sentences
+
         q_words = set(re.findall(r'\b\w{3,}\b', query.lower()))
         sentences = re.split(r'(?<=[.!?]) +', combined_text)
-        
+
         matched_sentences = []
         for s in sentences:
             s_clean = s.strip()
