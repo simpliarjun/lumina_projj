@@ -143,6 +143,40 @@ export default function AIHubView({ burnoutData, onRefreshBurnout, onInjectTasks
   const riskScore = burnoutData?.risk_score !== undefined ? Math.round(burnoutData.risk_score * 100) : 14;
   const warningLevel = burnoutData?.warning_level || 'normal';
 
+  // Normalize 14-day trajectory items to numbers (0-100)
+  const trajectoryPoints = Array.isArray(burnoutData?.["14_day_trajectory"])
+    ? burnoutData["14_day_trajectory"].map(item => {
+        if (typeof item === 'number') return Math.round(item);
+        if (item && typeof item.score === 'number') return Math.round(item.score * 100);
+        return 14;
+      })
+    : [12, 14, 15, 14, 13, 16, 15, 17, 18, 16, 15, 14, 15, riskScore];
+
+  // Normalize attributions: backend returns a dictionary { key: { label, percentage, ... } }
+  const attributionList = (() => {
+    if (!burnoutData?.attributions) {
+      return [
+        { dimension: "Active Session Length", relative_importance_pct: 32.5 },
+        { dimension: "Post-22:00 Screen Time", relative_importance_pct: 24.1 },
+        { dimension: "Context Switching Frequency", relative_importance_pct: 18.4 },
+        { dimension: "Consecutive High Load Days", relative_importance_pct: 15.0 },
+        { dimension: "Keystroke Jitter Percentile", relative_importance_pct: 10.0 }
+      ];
+    }
+    if (Array.isArray(burnoutData.attributions)) {
+      return burnoutData.attributions.map(attr => ({
+        dimension: attr.dimension || attr.label || 'Metric',
+        relative_importance_pct: typeof attr.relative_importance_pct === 'number' 
+          ? attr.relative_importance_pct 
+          : (typeof attr.percentage === 'number' ? attr.percentage : 15)
+      }));
+    }
+    return Object.entries(burnoutData.attributions).map(([key, val]) => ({
+      dimension: val.label || key.replace(/_/g, ' ').replace(/\b\w/g, l => l.toUpperCase()),
+      relative_importance_pct: typeof val.percentage === 'number' ? Math.round(val.percentage * 10) / 10 : 15
+    }));
+  })();
+
   return (
     <div className="view-content animate-fade-in">
       {/* Header */}
@@ -221,12 +255,12 @@ export default function AIHubView({ burnoutData, onRefreshBurnout, onInjectTasks
                 Rolling 14-Day Risk Trajectory
               </div>
               <div style={{ display: 'flex', alignItems: 'flex-end', gap: '4px', height: '60px', padding: '4px 0' }}>
-                {(burnoutData?.["14_day_trajectory"] || [12, 14, 15, 14, 13, 16, 15, 17, 18, 16, 15, 14, 15, riskScore]).map((val, i) => (
+                {trajectoryPoints.map((val, i) => (
                   <div key={i} style={{ flex: 1, display: 'flex', flexDirection: 'column', alignItems: 'center', height: '100%', justifyContent: 'flex-end' }}>
                     <div style={{
                       width: '100%',
                       height: `${Math.max(10, Math.min(100, val))}%`,
-                      backgroundColor: i === 13 ? 'var(--apple-blue)' : 'var(--system-fill-secondary)',
+                      backgroundColor: i === trajectoryPoints.length - 1 ? 'var(--apple-blue)' : 'var(--system-fill-secondary)',
                       borderRadius: 'var(--space-1)'
                     }} />
                     <span style={{ fontSize: 'var(--text-micro)', color: 'var(--label-tertiary)', marginTop: '4px' }}>D{i + 1}</span>
@@ -244,13 +278,7 @@ export default function AIHubView({ burnoutData, onRefreshBurnout, onInjectTasks
             </div>
 
             <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-4)' }}>
-              {(burnoutData?.attributions || [
-                { dimension: "Active Session Length", relative_importance_pct: 32.5, direction: "Elevating Risk" },
-                { dimension: "Post-22:00 Screen Time", relative_importance_pct: 24.1, direction: "Elevating Risk" },
-                { dimension: "Context Switching Frequency", relative_importance_pct: 18.4, direction: "Moderate" },
-                { dimension: "Consecutive High Load Days", relative_importance_pct: 15.0, direction: "Elevating Risk" },
-                { dimension: "Keystroke Jitter Percentile", relative_importance_pct: 10.0, direction: "Normal" }
-              ]).map((attr, idx) => (
+              {attributionList.map((attr, idx) => (
                 <div key={idx}>
                   <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 'var(--text-subheadline)', marginBottom: 'var(--space-1)' }}>
                     <span style={{ fontWeight: '500', color: 'var(--label-primary)' }}>{attr.dimension}</span>
@@ -261,7 +289,7 @@ export default function AIHubView({ burnoutData, onRefreshBurnout, onInjectTasks
                   <div style={{ height: '6px', backgroundColor: 'var(--system-fill)', borderRadius: 'var(--space-1)', overflow: 'hidden' }}>
                     <div style={{
                       height: '100%',
-                      width: `${attr.relative_importance_pct}%`,
+                      width: `${Math.max(0, Math.min(100, attr.relative_importance_pct))}%`,
                       backgroundColor: idx === 0 ? 'var(--apple-blue)' : idx === 1 ? 'var(--apple-orange)' : 'var(--apple-teal)',
                       borderRadius: 'var(--space-1)'
                     }} />
