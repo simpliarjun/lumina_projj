@@ -1,16 +1,40 @@
-# React + Vite
+# Luminia OS — Frontend UI Architecture
 
-This template provides a minimal setup to get React working in Vite with HMR and some Oxlint rules.
+This directory contains the single-page application (SPA) interface for **Luminia Sovereign OS**, engineered with React 19, Vite, and an Apple Human Interface Guidelines (HIG) design system.
 
-Currently, two official plugins are available:
+## Key Principles & Design System
+- **Pure Apple HIG Aesthetics**: Adheres to macOS Sequoia / iOS 18 design principles with clean solid background hierarchy (`#F5F5F7` light canvas / `#000000` OLED dark canvas), hairline separators, and continuous squircle border radii.
+- **Strict 8pt Grid & Typography**: Built on Apple's standard system typography scale (`Large Title` to `Caption 2` and `--text-micro: 10px`) with consistent 8pt spacing tokens.
+- **Zero Heavy External UI Frameworks**: Pure Vanilla CSS design tokens (`src/index.css`) and lightweight SVG icons via `lucide-react`.
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Oxc](https://oxc.rs)
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/)
+## Structure Overview
+```
+frontend/
+├── public/
+│   └── favicon.svg           # Application SVG icon
+├── src/
+│   ├── components/           # Reusable Apple HIG UI components
+│   │   ├── Dock.jsx          # macOS-style persistent bottom dock with indicators
+│   │   ├── Header.jsx        # Translucent top navigation with real-time status
+│   │   ├── SubtasksModal.jsx # Checklist modal with spring-checked states
+│   │   └── TaskModal.jsx     # Apple sheet task creation dialog
+│   ├── views/                # Core domain views
+│   │   ├── TimelineView.jsx  # Primary schedule & circadian focus timeline
+│   │   ├── InboxView.jsx     # Unstructured task capture and triage
+│   │   ├── AIHubView.jsx     # Air-gapped AI: Bi-LSTM, DP-RAG, Socratic, Tone Guard
+│   │   ├── HealthView.jsx    # Daily energy point budget & ergonomic postures
+│   │   ├── ReplanView.jsx    # Dynamic rescheduling and backlog reallocation
+│   │   ├── FinanceView.jsx   # Cashflow forecasting & client health metrics
+│   │   └── SettingsView.jsx  # Sovereign preferences & chronotype configuration
+│   ├── App.jsx               # Top-level state orchestration & routing
+│   ├── index.css             # Apple HIG design tokens & component classes
+│   └── main.jsx              # React DOM 19 client mount
+├── vite.config.js            # Vite build configuration
+└── package.json              # Dependencies and scripts
+```
 
-## React Compiler
-
-The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
-
-## Expanding the Oxlint configuration
-
-If you are developing a production application, we recommend using TypeScript with type-aware lint rules enabled. Check out the [TS template](https://github.com/vitejs/vite/tree/main/packages/create-vite/template-react-ts) for information on how to integrate TypeScript and Oxlint's TypeScript related rules in your project.
+## Development & Build Commands
+- `npm run dev`: Start local Vite development server with Hot Module Replacement (HMR).
+- `npm run build`: Compile production bundle into `frontend/dist/`.
+- `npm run lint`: Run `oxlint` static code analysis.
+- `npm test`: Run linting and production build verification.

@@ -1,7 +1,8 @@
 {
-  "name": "frontend",
+  "name": "luminia-os-ui",
   "private": true,
-  "version": "0.0.0",
+  "version": "1.0.0",
+  "description": "Luminia Sovereign AI OS web application interface",
   "type": "module",
   "scripts": {
     "dev": "vite",
