@@ -1,9 +1,9 @@
-import sqlite3
 import json
 import os
-from datetime import datetime, timedelta
+import sqlite3
 from contextlib import contextmanager
-import numpy as np
+from datetime import datetime, timedelta
+
 
 def get_db_path():
     return os.getenv("LUMINIA_DB_PATH", os.path.join(os.path.dirname(__file__), "luminia.db"))
@@ -67,6 +67,7 @@ def init_db():
         duration_minutes INTEGER DEFAULT 30,
         priority_score REAL DEFAULT 0.0,
         subtasks TEXT DEFAULT '[]',
+        recurrence_rule TEXT,
         created_at TEXT,
         updated_at TEXT,
         FOREIGN KEY(client_id) REFERENCES clients(id) ON DELETE SET NULL
@@ -91,6 +92,18 @@ def init_db():
         shap_attributions TEXT NOT NULL,
         natural_language_explanation TEXT NOT NULL,
         recommendations TEXT NOT NULL
+    );
+
+    CREATE TABLE IF NOT EXISTS marketing_campaigns (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        campaign_name TEXT NOT NULL,
+        spend REAL DEFAULT 0.0,
+        impressions INTEGER DEFAULT 0,
+        clicks INTEGER DEFAULT 0,
+        conversions INTEGER DEFAULT 0,
+        revenue REAL DEFAULT 0.0,
+        created_at TEXT,
+        updated_at TEXT
     );
 
     CREATE TABLE IF NOT EXISTS documents (
@@ -126,7 +139,85 @@ def init_db():
         key TEXT PRIMARY KEY,
         value TEXT
     );
+
+    CREATE TABLE IF NOT EXISTS users (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        email TEXT NOT NULL UNIQUE,
+        hashed_password TEXT NOT NULL,
+        role TEXT NOT NULL DEFAULT 'user',
+        is_active INTEGER DEFAULT 1,
+        failed_login_attempts INTEGER DEFAULT 0,
+        locked_until TEXT,
+        created_at TEXT NOT NULL,
+        updated_at TEXT NOT NULL
+    );
+
+    CREATE TABLE IF NOT EXISTS user_profiles (
+        user_id INTEGER PRIMARY KEY,
+        full_name TEXT,
+        display_name TEXT,
+        avatar_path TEXT,
+        bio TEXT,
+        chronotype TEXT DEFAULT 'Morning Lark',
+        preferences_json TEXT DEFAULT '{}',
+        encryption_salt TEXT NOT NULL,
+        created_at TEXT NOT NULL,
+        FOREIGN KEY(user_id) REFERENCES users(id) ON DELETE CASCADE
+    );
+
+    CREATE TABLE IF NOT EXISTS refresh_tokens (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        user_id INTEGER NOT NULL,
+        jti TEXT NOT NULL UNIQUE,
+        family_id TEXT NOT NULL,
+        is_revoked INTEGER DEFAULT 0,
+        expires_at TEXT NOT NULL,
+        created_at TEXT NOT NULL,
+        FOREIGN KEY(user_id) REFERENCES users(id) ON DELETE CASCADE
+    );
+
+    CREATE TABLE IF NOT EXISTS security_audit_logs (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        timestamp TEXT NOT NULL,
+        user_id INTEGER,
+        action TEXT NOT NULL,
+        ip_address TEXT,
+        details TEXT,
+        integrity_hash TEXT NOT NULL,
+        previous_hash TEXT,
+        FOREIGN KEY(user_id) REFERENCES users(id) ON DELETE SET NULL
+    );
+
+    CREATE TABLE IF NOT EXISTS social_metrics (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        platform TEXT NOT NULL,
+        handle TEXT,
+        date TEXT NOT NULL,
+        impressions INTEGER DEFAULT 0,
+        reach INTEGER DEFAULT 0,
+        engagement_rate REAL DEFAULT 0.0,
+        followers INTEGER DEFAULT 0,
+        watch_time_minutes REAL DEFAULT 0.0,
+        clicks INTEGER DEFAULT 0,
+        estimated_revenue REAL DEFAULT 0.0,
+        raw_json TEXT,
+        created_at TEXT NOT NULL,
+        UNIQUE(platform, handle, date)
+    );
     """)
+
+    # Migration block
+    cursor.execute("PRAGMA table_info(tasks)")
+    columns = [col["name"] for col in cursor.fetchall()]
+    if "recurrence_rule" not in columns:
+        cursor.execute("ALTER TABLE tasks ADD COLUMN recurrence_rule TEXT")
+
+    # Integrity hash column migrations
+    for table in ("clients", "tasks", "financial_forecasts"):
+        cursor.execute(f"PRAGMA table_info({table})")
+        cols = [col["name"] for col in cursor.fetchall()]
+        if "integrity_hash" not in cols:
+            cursor.execute(f"ALTER TABLE {table} ADD COLUMN integrity_hash TEXT")
 
     conn.commit()
     seed_initial_data(conn)
@@ -268,4 +359,3 @@ API Contracts: The telemetry agent pushes updates to the local SQLite database v
 
 if __name__ == "__main__":
     init_db()
-    print("Luminia SQLite database successfully initialized.")

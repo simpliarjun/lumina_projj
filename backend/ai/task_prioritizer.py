@@ -1,6 +1,7 @@
 import math
 from datetime import datetime
-from typing import List, Dict, Any
+from typing import Any
+
 
 class TaskPrioritizer:
     def __init__(self):
@@ -10,7 +11,7 @@ class TaskPrioritizer:
         self.w_client = 0.25
         self.w_revenue = 0.20
 
-    def compute_priority(self, task: Dict[str, Any], client_importance: float = 0.75, historical_velocity: float = 1.0) -> float:
+    def compute_priority(self, task: dict[str, Any], client_importance: float = 0.75, historical_velocity: float = 1.0) -> float:
 
         deadline_str = task.get("deadline")
         try:
@@ -58,10 +59,10 @@ class TaskPrioritizer:
 
     def prioritize_and_schedule(
         self,
-        tasks: List[Dict[str, Any]],
+        tasks: list[dict[str, Any]],
         burnout_risk: float = 0.35,
         chronotype: str = "Morning Lark"
-    ) -> Dict[str, Any]:
+    ) -> dict[str, Any]:
 
         scored_tasks = []
         for t in tasks:

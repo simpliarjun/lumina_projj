@@ -1,15 +1,14 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { Bell, Shield, Moon, Sun, Check, Volume2 } from 'lucide-react';
 
 export default function SettingsView({ settings, theme, onToggleTheme, onUpdateSettings }) {
   const [localSettings, setLocalSettings] = useState(settings || {});
   const [savedMessage, setSavedMessage] = useState(false);
 
-  const [prevSettings, setPrevSettings] = useState(settings);
-  if (settings !== prevSettings) {
-    setPrevSettings(settings);
+  // SM-04 fix: useEffect instead of setState-during-render anti-pattern
+  useEffect(() => {
     setLocalSettings(settings || {});
-  }
+  }, [settings]);
 
   const handleToggle = (key) => {
     const val = localSettings[key] === 'true' ? 'false' : 'true';
@@ -229,7 +228,7 @@ export default function SettingsView({ settings, theme, onToggleTheme, onUpdateS
         </div>
       </div>
 
-      <div className="card">
+      <div className="card" style={{ marginTop: 'var(--space-5)' }}>
         <div style={{ display: 'flex', alignItems: 'center', gap: 'var(--space-2)', marginBottom: 'var(--space-2)' }}>
           <Shield size={16} color="var(--apple-blue)" strokeWidth={2} />
           <span className="card-title">Sovereign Privacy Architecture</span>
@@ -252,6 +251,59 @@ export default function SettingsView({ settings, theme, onToggleTheme, onUpdateS
           </span>
         </div>
       </div>
+
+      <div className="card" style={{ marginTop: 'var(--space-5)' }}>
+        <div style={{ display: 'flex', alignItems: 'center', gap: 'var(--space-2)', marginBottom: 'var(--space-2)' }}>
+          <span className="card-title">Data Portability</span>
+        </div>
+        <p className="card-subtitle" style={{ marginBottom: 'var(--space-4)' }}>
+          Export your entire local dataset as a JSON backup or import a previous backup to restore your sovereign state.
+        </p>
+
+        <div style={{ display: 'flex', gap: 'var(--space-3)' }}>
+          <button 
+            className="btn-primary" 
+            onClick={async () => {
+              const res = await fetch('/api/settings/export');
+              const data = await res.json();
+              const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
+              const url = URL.createObjectURL(blob);
+              const a = document.createElement('a');
+              a.href = url;
+              a.download = `luminia_backup_${new Date().toISOString().split('T')[0]}.json`;
+              a.click();
+            }}
+          >
+            Export JSON Backup
+          </button>
+          
+          <label className="btn-secondary" style={{ cursor: 'pointer', margin: 0 }}>
+            Import Backup
+            <input 
+              type="file" 
+              accept=".json" 
+              style={{ display: 'none' }}
+              onChange={async (e) => {
+                const file = e.target.files[0];
+                if (!file) return;
+                const text = await file.text();
+                try {
+                  const payload = JSON.parse(text);
+                  await fetch('/api/settings/import', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(payload)
+                  });
+                  window.location.reload();
+                } catch (err) {
+                  alert("Failed to parse or import backup file.");
+                }
+              }}
+            />
+          </label>
+        </div>
+      </div>
+
     </div>
   );
 }

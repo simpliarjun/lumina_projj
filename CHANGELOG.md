@@ -5,6 +5,25 @@ All notable changes to the **Luminia Sovereign OS** project will be documented i
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [2.0.0] - 2026-09-19
+
+### Added
+- **Hybrid AI Routing**: New `hybrid_router.py` gracefully delegates complex scoping to cloud proxies when local hardware is constrained, whilst cryptographically scrubbing context via Differential Privacy mechanisms.
+- **WebSocket Telemetry**: FastAPI now streams Bi-LSTM biometric assessments via `ws://` directly to the React application shell, dynamically driving ambient capacity-load CSS gradients in real-time.
+- **Performance Marketing Hub**: Brand new `MarketingView.jsx` and SQLite campaign tracker that dynamically computes ROAS, CPC, CTR, and CPA for sovereign freelancers managing ad spend.
+
+## [1.2.0] - 2026-09-18
+
+### Added
+- **Progressive Web App (PWA) Support**: Service Worker (`sw.js`) and `manifest.json` for offline fallback and static asset caching.
+- **Data Portability API**: Endpoints `/api/settings/export` and `import` for complete sovereign JSON dataset backup and restoration.
+- **Recurring Task Engine**: SQLite schema migration adding `recurrence_rule`. Backend routes natively handle daily, weekly, and monthly spawns upon completion.
+- **Supportive Friction UI**: TaskModal intercepts and warns users if scheduling intensive tasks on high burnout-risk days.
+- **Design Tokens**: Standardized 8pt CSS grid spacing and WCAG AA contrast adjustments for `--label-tertiary` and `--label-secondary`.
+- **Skeleton Loaders**: Integrated SkeletonLoader into `FinanceView` to prevent UI layout shift.
+- **React Router Navigation**: Complete replacement of brittle internal state routing with `<BrowserRouter>` and URL-based navigation.
+- **Error Boundaries**: Hardened React component tree to catch render failures gracefully.
+
 ## [1.1.0] - 2026-09-08
 
 ### Added

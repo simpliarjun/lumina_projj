@@ -1,24 +1,24 @@
-from fastapi import APIRouter, HTTPException
-from pydantic import BaseModel, Field
-from typing import Optional, List, Dict, Any
-import numpy as np
 from datetime import datetime
 
+import numpy as np
+from fastapi import APIRouter, HTTPException
+from pydantic import BaseModel, Field
+
+from ..ai.dp_rag import chunk_text, dp_rag_pipeline
 from ..db import get_db_context
-from ..ai.dp_rag import dp_rag_pipeline, chunk_text
 
 router = APIRouter(prefix="/api/rag", tags=["dp-rag"])
 
 class DocumentCreate(BaseModel):
     title: str = Field(..., min_length=1, max_length=255)
-    client_name: Optional[str] = Field("Internal", max_length=100)
-    is_nda: Optional[int] = Field(1, ge=0, le=1)
+    client_name: str | None = Field("Internal", max_length=100)
+    is_nda: int | None = Field(1, ge=0, le=1)
     content: str = Field(..., min_length=1, max_length=1000000)
 
 class RAGQueryRequest(BaseModel):
     query: str = Field(..., min_length=1, max_length=2000)
-    epsilon: Optional[float] = Field(1.0, ge=0.01, le=10.0)
-    top_k: Optional[int] = Field(3, ge=1, le=50)
+    epsilon: float | None = Field(1.0, ge=0.01, le=10.0)
+    top_k: int | None = Field(3, ge=1, le=50)
 
 def ensure_chunks_embedded(conn):
     cursor = conn.cursor()
@@ -92,10 +92,22 @@ def query_knowledge_base(payload: RAGQueryRequest):
                 "is_nda": r["is_nda"]
             })
 
+        # Use payload epsilon if explicitly provided; otherwise fall back to the
+        # user's persisted dp_epsilon setting (SEC-04 fix: Settings actually matters now).
+        effective_epsilon = payload.epsilon
+        if effective_epsilon is None:
+            cursor.execute("SELECT value FROM settings WHERE key='dp_epsilon' LIMIT 1")
+            setting_row = cursor.fetchone()
+            try:
+                effective_epsilon = float(setting_row["value"]) if setting_row else 1.0
+            except (ValueError, TypeError):
+                effective_epsilon = 1.0
+        effective_epsilon = max(0.1, float(effective_epsilon))  # safety floor
+
     result = dp_rag_pipeline.exponential_mechanism_retrieval(
         query=payload.query,
         chunks=chunk_dicts,
-        epsilon=payload.epsilon or 1.0,
+        epsilon=effective_epsilon,
         top_k=payload.top_k or 3
     )
     return result

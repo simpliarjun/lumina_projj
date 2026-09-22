@@ -1,40 +1,42 @@
+import json
+from datetime import datetime
+from typing import Any
+
 from fastapi import APIRouter
 from pydantic import BaseModel, Field
-from typing import Optional, List, Dict, Any
-from datetime import datetime, timedelta
-import json
 
-from ..db import get_db_context
+from ..ai.hybrid_router import hybrid_router
 from ..ai.socratic_agent import socratic_agent
 from ..ai.task_prioritizer import task_prioritizer
+from ..db import get_db_context
 
 router = APIRouter(prefix="/api/socratic", tags=["socratic"])
 
 class BriefRequest(BaseModel):
-    project_brief: Optional[str] = Field(None, max_length=50000)
-    brief_text: Optional[str] = Field(None, max_length=50000)
+    project_brief: str | None = Field(None, max_length=50000)
+    brief_text: str | None = Field(None, max_length=50000)
 
 class ClarifyRequest(BaseModel):
-    brief_text: Optional[str] = Field("", max_length=50000)
-    project_brief: Optional[str] = Field("", max_length=50000)
-    answers: Optional[Dict[str, Any]] = {}
+    brief_text: str | None = Field("", max_length=50000)
+    project_brief: str | None = Field("", max_length=50000)
+    answers: dict[str, Any] | None = {}
 
 class InjectTasksRequest(BaseModel):
-    tasks: List[Dict[str, Any]] = Field(..., max_length=100)
-    target: Optional[str] = Field("timeline", pattern="^(timeline|inbox)$")
-    start_date: Optional[str] = Field(default_factory=lambda: datetime.now().strftime("%Y-%m-%d"), pattern=r"^\d{4}-\d{2}-\d{2}$")
+    tasks: list[dict[str, Any]] = Field(..., max_length=100)
+    target: str | None = Field("timeline", pattern="^(timeline|inbox)$")
+    start_date: str | None = Field(default_factory=lambda: datetime.now().strftime("%Y-%m-%d"), pattern=r"^\d{4}-\d{2}-\d{2}$")
 
 @router.post("/decompose")
 @router.post("/analyze")
 def decompose_brief(payload: BriefRequest):
     text = payload.project_brief or payload.brief_text or ""
-    analysis = socratic_agent.analyze_and_decompose(text)
+    analysis = hybrid_router.route_query(text, socratic_agent.analyze_and_decompose)
     return analysis
 
 @router.post("/clarify")
 def clarify_brief(payload: ClarifyRequest):
     text = payload.project_brief or payload.brief_text or ""
-    analysis = socratic_agent.analyze_and_decompose(text)
+    analysis = hybrid_router.route_query(text, socratic_agent.analyze_and_decompose)
     return {
         "refined_scope": f"Refined with parameters: {', '.join(payload.answers.keys()) if payload.answers else 'Default'}",
         "finalized_tasks": analysis.get("decomposed_tasks", []),

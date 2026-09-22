@@ -139,6 +139,8 @@ export default function AIHubView({ burnoutData, onRefreshBurnout, onInjectTasks
 
   const riskScore = burnoutData?.risk_score !== undefined ? Math.round(burnoutData.risk_score * 100) : 14;
   const warningLevel = burnoutData?.warning_level || 'normal';
+  const capacityLoadLabel = warningLevel === 'alert' ? 'High Load' : warningLevel === 'warning' ? 'Elevated' : 'Balanced';
+  const capacityLoadColor = warningLevel === 'alert' ? 'var(--apple-orange)' : warningLevel === 'warning' ? 'var(--apple-orange)' : 'var(--apple-blue)';
 
   const trajectoryPoints = Array.isArray(burnoutData?.["14_day_trajectory"])
     ? burnoutData["14_day_trajectory"].map(item => {
@@ -217,17 +219,17 @@ export default function AIHubView({ burnoutData, onRefreshBurnout, onInjectTasks
           <div className="card" style={{ marginBottom: 'var(--space-5)' }}>
             <div style={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', marginBottom: 'var(--space-4)' }}>
               <div>
-                <span className="form-label" style={{ marginBottom: '4px' }}>14-Day Bi-LSTM Prediction</span>
+                <span className="form-label" style={{ marginBottom: 'var(--space-1)' }}>14-Day Bi-LSTM Prediction</span>
                 <div style={{
                   fontSize: 'var(--text-hero)',
                   fontWeight: '700',
                   letterSpacing: '-0.03em',
-                  color: warningLevel === 'alert' ? 'var(--apple-red)' : warningLevel === 'warning' ? 'var(--apple-orange)' : 'var(--apple-blue)'
+                  color: capacityLoadColor
                 }}>
                   {riskScore}%
                 </div>
                 <div style={{ fontSize: 'var(--text-subheadline)', color: 'var(--label-secondary)', marginTop: '2px' }}>
-                  Current Status: <strong style={{ color: 'var(--label-primary)', textTransform: 'capitalize' }}>{warningLevel}</strong>
+                  Capacity Load: <strong style={{ color: capacityLoadColor, textTransform: 'capitalize' }}>{capacityLoadLabel}</strong>
                 </div>
               </div>
 
@@ -236,7 +238,7 @@ export default function AIHubView({ burnoutData, onRefreshBurnout, onInjectTasks
                 onClick={onRefreshBurnout}
                 style={{ fontSize: 'var(--text-caption)' }}
               >
-                Refresh Inference
+                Assess Now
               </button>
             </div>
 
@@ -253,7 +255,7 @@ export default function AIHubView({ burnoutData, onRefreshBurnout, onInjectTasks
                       backgroundColor: i === trajectoryPoints.length - 1 ? 'var(--apple-blue)' : 'var(--system-fill-secondary)',
                       borderRadius: 'var(--space-1)'
                     }} />
-                    <span style={{ fontSize: 'var(--text-micro)', color: 'var(--label-tertiary)', marginTop: '4px' }}>D{i + 1}</span>
+                    <span style={{ fontSize: 'var(--text-micro)', color: 'var(--label-tertiary)', marginTop: 'var(--space-1)' }}>D{i + 1}</span>
                   </div>
                 ))}
               </div>
@@ -263,7 +265,7 @@ export default function AIHubView({ burnoutData, onRefreshBurnout, onInjectTasks
           <div className="card" style={{ marginBottom: 'var(--space-5)' }}>
             <div className="card-header">
               <span className="card-title">Telemetry Attribution Breakdown</span>
-              <span style={{ fontSize: 'var(--text-caption)', color: 'var(--label-secondary)' }}>KernelSHAP</span>
+              <span style={{ fontSize: 'var(--text-caption)', color: 'var(--label-secondary)' }}>Gradient Attribution</span>
             </div>
 
             <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-4)' }}>
@@ -384,8 +386,8 @@ export default function AIHubView({ burnoutData, onRefreshBurnout, onInjectTasks
           <div className="card">
             <div className="card-header">
               <div>
-                <span className="card-title">Encrypted Document Store</span>
-                <p className="card-subtitle">Stored on-device in local SQLite repository</p>
+                <span className="card-title">Local-Only Document Store</span>
+                <p className="card-subtitle">Stored on-device in local SQLite — no cloud transmission</p>
               </div>
               <button
                 className="btn-secondary"

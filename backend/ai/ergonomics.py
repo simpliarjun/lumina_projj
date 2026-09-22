@@ -1,9 +1,11 @@
 
-import cv2
-import numpy as np
 import base64
 import time
-from typing import Dict, Any, Optional
+from typing import Any
+
+import cv2
+import numpy as np
+
 
 class ErgonomicMonitor:
     def __init__(self):
@@ -21,7 +23,7 @@ class ErgonomicMonitor:
         self.blink_count = 14
         self.sample_counter = 0
 
-    def analyze_frame_data(self, image_base64: Optional[str] = None) -> Dict[str, Any]:
+    def analyze_frame_data(self, image_base64: str | None = None) -> dict[str, Any]:
         posture_status = "Good / Upright"
         distance_status = "Optimal (~60cm)"
         blink_rate_bpm = 15.0

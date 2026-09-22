@@ -1,14 +1,13 @@
+import json
+from datetime import datetime, timedelta
+from typing import Any
+
 from fastapi import APIRouter, HTTPException, Query
 from pydantic import BaseModel, Field, field_validator
-from typing import List, Optional, Any, Dict
 
-from datetime import datetime
-import json
-import sqlite3
-
-from ..db import get_db_context
-from ..ai.task_prioritizer import task_prioritizer
 from ..ai.burnout_engine import burnout_engine
+from ..ai.task_prioritizer import task_prioritizer
+from ..db import get_db_context
 
 router = APIRouter(prefix="/api/tasks", tags=["tasks"])
 
@@ -17,7 +16,7 @@ ALLOWED_TASK_COLUMNS = {
     "energy_points", "is_restorative", "client_id", "deadline",
     "estimated_hours", "actual_hours", "complexity", "revenue",
     "status", "scheduled_date", "start_time", "duration_minutes",
-    "subtasks", "updated_at", "priority_score"
+    "subtasks", "updated_at", "priority_score", "recurrence_rule"
 }
 
 class SubtaskItem(BaseModel):
@@ -27,7 +26,7 @@ class SubtaskItem(BaseModel):
 
 class TaskCreate(BaseModel):
     title: str = Field(..., min_length=1, max_length=255)
-    description: Optional[str] = Field("", max_length=5000)
+    description: str | None = Field("", max_length=5000)
 
     @field_validator("title")
     @classmethod
@@ -36,58 +35,60 @@ class TaskCreate(BaseModel):
             raise ValueError("Task title cannot be empty or whitespace only.")
         return v.strip()
 
-    category: Optional[str] = Field("Work", max_length=50)
-    color: Optional[str] = Field("#FF7A65", max_length=20)
-    icon: Optional[str] = Field("file-text", max_length=50)
-    energy_points: Optional[int] = Field(2, ge=0, le=10)
-    is_restorative: Optional[int] = Field(0, ge=0, le=1)
-    client_id: Optional[int] = None
-    deadline: Optional[str] = Field(None, pattern=r"^\d{4}-\d{2}-\d{2}(T\d{2}:\d{2}(:\d{2})?(\.\d+)?(Z|[+-]\d{2}:\d{2})?)?$")
-    estimated_hours: Optional[float] = Field(1.0, ge=0.0, le=100.0)
-    complexity: Optional[int] = Field(2, ge=1, le=5)
-    revenue: Optional[float] = Field(0.0, ge=0.0, le=1000000.0)
-    status: Optional[str] = Field("scheduled", pattern="^(inbox|scheduled|completed|cancelled)$")
-    scheduled_date: Optional[str] = Field(None, pattern=r"^\d{4}-\d{2}-\d{2}$")
-    start_time: Optional[str] = Field(None, pattern=r"^([01]\d|2[0-3]):[0-5]\d$")
-    duration_minutes: Optional[int] = Field(30, ge=1, le=1440)
-    subtasks: Optional[List[Any]] = []
+    category: str | None = Field("Work", max_length=50)
+    color: str | None = Field("#FF7A65", max_length=20)
+    icon: str | None = Field("file-text", max_length=50)
+    energy_points: int | None = Field(2, ge=0, le=10)
+    is_restorative: int | None = Field(0, ge=0, le=1)
+    client_id: int | None = None
+    deadline: str | None = Field(None, pattern=r"^\d{4}-\d{2}-\d{2}(T\d{2}:\d{2}(:\d{2})?(\.\d+)?(Z|[+-]\d{2}:\d{2})?)?$")
+    estimated_hours: float | None = Field(1.0, ge=0.0, le=100.0)
+    complexity: int | None = Field(2, ge=1, le=5)
+    revenue: float | None = Field(0.0, ge=0.0, le=1000000.0)
+    status: str | None = Field("scheduled", pattern="^(inbox|scheduled|completed|cancelled)$")
+    scheduled_date: str | None = Field(None, pattern=r"^\d{4}-\d{2}-\d{2}$")
+    start_time: str | None = Field(None, pattern=r"^([01]\d|2[0-3]):[0-5]\d$")
+    duration_minutes: int | None = Field(30, ge=1, le=1440)
+    subtasks: list[Any] | None = []
+    recurrence_rule: str | None = Field(None, max_length=100)
 
 class TaskUpdate(BaseModel):
-    title: Optional[str] = Field(None, min_length=1, max_length=255)
-    description: Optional[str] = Field(None, max_length=5000)
+    title: str | None = Field(None, min_length=1, max_length=255)
+    description: str | None = Field(None, max_length=5000)
 
     @field_validator("title")
     @classmethod
-    def validate_title_non_whitespace(cls, v: Optional[str]) -> Optional[str]:
+    def validate_title_non_whitespace(cls, v: str | None) -> str | None:
         if v is not None and not v.strip():
             raise ValueError("Task title cannot be empty or whitespace only.")
         return v.strip() if v else v
 
-    category: Optional[str] = Field(None, max_length=50)
-    color: Optional[str] = Field(None, max_length=20)
-    icon: Optional[str] = Field(None, max_length=50)
-    energy_points: Optional[int] = Field(None, ge=0, le=10)
-    is_restorative: Optional[int] = Field(None, ge=0, le=1)
-    client_id: Optional[int] = None
-    deadline: Optional[str] = Field(None, pattern=r"^\d{4}-\d{2}-\d{2}(T\d{2}:\d{2}(:\d{2})?(\.\d+)?(Z|[+-]\d{2}:\d{2})?)?$")
-    estimated_hours: Optional[float] = Field(None, ge=0.0, le=100.0)
-    actual_hours: Optional[float] = Field(None, ge=0.0, le=100.0)
-    complexity: Optional[int] = Field(None, ge=1, le=5)
-    revenue: Optional[float] = Field(None, ge=0.0, le=1000000.0)
-    status: Optional[str] = Field(None, pattern="^(inbox|scheduled|completed|cancelled)$")
-    scheduled_date: Optional[str] = Field(None, pattern=r"^\d{4}-\d{2}-\d{2}$")
-    start_time: Optional[str] = Field(None, pattern=r"^([01]\d|2[0-3]):[0-5]\d$")
-    duration_minutes: Optional[int] = Field(None, ge=1, le=1440)
-    subtasks: Optional[List[Any]] = None
+    category: str | None = Field(None, max_length=50)
+    color: str | None = Field(None, max_length=20)
+    icon: str | None = Field(None, max_length=50)
+    energy_points: int | None = Field(None, ge=0, le=10)
+    is_restorative: int | None = Field(None, ge=0, le=1)
+    client_id: int | None = None
+    deadline: str | None = Field(None, pattern=r"^\d{4}-\d{2}-\d{2}(T\d{2}:\d{2}(:\d{2})?(\.\d+)?(Z|[+-]\d{2}:\d{2})?)?$")
+    estimated_hours: float | None = Field(None, ge=0.0, le=100.0)
+    actual_hours: float | None = Field(None, ge=0.0, le=100.0)
+    complexity: int | None = Field(None, ge=1, le=5)
+    revenue: float | None = Field(None, ge=0.0, le=1000000.0)
+    status: str | None = Field(None, pattern="^(inbox|scheduled|completed|cancelled)$")
+    scheduled_date: str | None = Field(None, pattern=r"^\d{4}-\d{2}-\d{2}$")
+    start_time: str | None = Field(None, pattern=r"^([01]\d|2[0-3]):[0-5]\d$")
+    duration_minutes: int | None = Field(None, ge=1, le=1440)
+    subtasks: list[Any] | None = None
+    recurrence_rule: str | None = Field(None, max_length=100)
 
 class ReplanAction(BaseModel):
     task_id: int
     action: str = Field(..., pattern="^(move_to_inbox|reschedule|delete|complete)$")
-    new_date: Optional[str] = Field(None, pattern=r"^\d{4}-\d{2}-\d{2}$")
-    new_time: Optional[str] = Field(None, pattern=r"^([01]\d|2[0-3]):[0-5]\d$")
+    new_date: str | None = Field(None, pattern=r"^\d{4}-\d{2}-\d{2}$")
+    new_time: str | None = Field(None, pattern=r"^([01]\d|2[0-3]):[0-5]\d$")
 
 @router.get("")
-def get_tasks(status: Optional[str] = None, date: Optional[str] = None):
+def get_tasks(status: str | None = None, date: str | None = None):
     with get_db_context() as conn:
         cursor = conn.cursor()
         query = "SELECT * FROM tasks WHERE 1=1"
@@ -119,14 +120,14 @@ def create_task(task: TaskCreate):
                 title, description, category, color, icon, energy_points, is_restorative,
                 client_id, deadline, estimated_hours, actual_hours, complexity, revenue,
                 status, scheduled_date, start_time, duration_minutes, priority_score,
-                subtasks, created_at, updated_at
-            ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 0.0, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                subtasks, recurrence_rule, created_at, updated_at
+            ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 0.0, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
         """, (
             task.title, task.description, task.category, task.color, task.icon,
             task.energy_points, task.is_restorative, task.client_id, task.deadline,
             task.estimated_hours, task.complexity, task.revenue, task.status,
             task.scheduled_date, task.start_time, task.duration_minutes, p_score,
-            json.dumps(task.subtasks), now_iso, now_iso
+            json.dumps(task.subtasks), task.recurrence_rule, now_iso, now_iso
         ))
         task_id = cursor.lastrowid
         cursor.execute("SELECT * FROM tasks WHERE id = ?", (task_id,))
@@ -154,8 +155,54 @@ def update_task(task_id: int, updates: TaskUpdate):
         update_data["priority_score"] = merged["priority_score"]
 
         safe_update_data = {k: v for k, v in update_data.items() if k in ALLOWED_TASK_COLUMNS}
+        
+        # Recurrence spawning logic
+        if safe_update_data.get("status") == "completed" and existing_dict.get("status") != "completed":
+            recurrence = safe_update_data.get("recurrence_rule") or existing_dict.get("recurrence_rule")
+            if recurrence:
+                # Clear recurrence on this instance so it doesn't double-spawn if toggled
+                safe_update_data["recurrence_rule"] = None
+                
+                # Calculate next date
+                current_date_str = existing_dict.get("scheduled_date")
+                if current_date_str:
+                    try:
+                        d = datetime.strptime(current_date_str, "%Y-%m-%d")
+                        if recurrence == "daily":
+                            d += timedelta(days=1)
+                        elif recurrence == "weekly":
+                            d += timedelta(days=7)
+                        elif recurrence == "monthly":
+                            d += timedelta(days=30)
+                        
+                        next_date_str = d.strftime("%Y-%m-%d")
+                        now_iso = datetime.now().isoformat()
+                        
+                        # Reset subtasks to incomplete
+                        subtasks_cloned = json.loads(existing_dict["subtasks"]) if existing_dict["subtasks"] else []
+                        for st in subtasks_cloned:
+                            st["completed"] = False
+                            
+                        cursor.execute("""
+                            INSERT INTO tasks (
+                                title, description, category, color, icon, energy_points, is_restorative,
+                                client_id, deadline, estimated_hours, actual_hours, complexity, revenue,
+                                status, scheduled_date, start_time, duration_minutes, priority_score,
+                                subtasks, recurrence_rule, created_at, updated_at
+                            ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 0.0, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                        """, (
+                            existing_dict["title"], existing_dict["description"], existing_dict["category"],
+                            existing_dict["color"], existing_dict["icon"], existing_dict["energy_points"],
+                            existing_dict["is_restorative"], existing_dict["client_id"], existing_dict["deadline"],
+                            existing_dict["estimated_hours"], existing_dict["complexity"], existing_dict["revenue"],
+                            "scheduled", next_date_str, existing_dict["start_time"], existing_dict["duration_minutes"],
+                            existing_dict["priority_score"], json.dumps(subtasks_cloned), recurrence, now_iso, now_iso
+                        ))
+                    except ValueError:
+                        pass # Ignore malformed dates
+
         if safe_update_data:
-            fields = ", ".join([f"{k} = ?" for k in safe_update_data.keys()])
+            fields = ", ".join([f"{k} = ?" for k in safe_update_data])
             values = list(safe_update_data.values()) + [task_id]
             cursor.execute(f"UPDATE tasks SET {fields} WHERE id = ?", values)
         cursor.execute("SELECT * FROM tasks WHERE id = ?", (task_id,))
@@ -177,18 +224,66 @@ def delete_task(task_id: int):
 def toggle_task(task_id: int):
     with get_db_context() as conn:
         cursor = conn.cursor()
-        cursor.execute("SELECT status FROM tasks WHERE id = ?", (task_id,))
+        cursor.execute("SELECT * FROM tasks WHERE id = ?", (task_id,))
         row = cursor.fetchone()
         if not row:
             raise HTTPException(status_code=404, detail="Task not found")
-        new_status = "scheduled" if row["status"] == "completed" else "completed"
-        cursor.execute("UPDATE tasks SET status = ?, updated_at = ? WHERE id = ?", (
-            new_status, datetime.now().isoformat(), task_id
-        ))
+        
+        row_dict = dict(row)
+        new_status = "scheduled" if row_dict["status"] == "completed" else "completed"
+        recurrence = row_dict.get("recurrence_rule")
+        
+        if new_status == "completed" and recurrence:
+            # Clear recurrence on this instance
+            cursor.execute("UPDATE tasks SET status = ?, updated_at = ?, recurrence_rule = NULL WHERE id = ?", (
+                new_status, datetime.now().isoformat(), task_id
+            ))
+            
+            # Spawn next task
+            current_date_str = row_dict.get("scheduled_date")
+            if current_date_str:
+                try:
+                    d = datetime.strptime(current_date_str, "%Y-%m-%d")
+                    if recurrence == "daily":
+                        d += timedelta(days=1)
+                    elif recurrence == "weekly":
+                        d += timedelta(days=7)
+                    elif recurrence == "monthly":
+                        d += timedelta(days=30)
+                    
+                    next_date_str = d.strftime("%Y-%m-%d")
+                    now_iso = datetime.now().isoformat()
+                    
+                    subtasks_cloned = json.loads(row_dict["subtasks"]) if row_dict["subtasks"] else []
+                    for st in subtasks_cloned:
+                        st["completed"] = False
+                        
+                    cursor.execute("""
+                        INSERT INTO tasks (
+                            title, description, category, color, icon, energy_points, is_restorative,
+                            client_id, deadline, estimated_hours, actual_hours, complexity, revenue,
+                            status, scheduled_date, start_time, duration_minutes, priority_score,
+                            subtasks, recurrence_rule, created_at, updated_at
+                        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 0.0, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                    """, (
+                        row_dict["title"], row_dict["description"], row_dict["category"],
+                        row_dict["color"], row_dict["icon"], row_dict["energy_points"],
+                        row_dict["is_restorative"], row_dict["client_id"], row_dict["deadline"],
+                        row_dict["estimated_hours"], row_dict["complexity"], row_dict["revenue"],
+                        "scheduled", next_date_str, row_dict["start_time"], row_dict["duration_minutes"],
+                        row_dict["priority_score"], json.dumps(subtasks_cloned), recurrence, now_iso, now_iso
+                    ))
+                except ValueError:
+                    pass
+        else:
+            cursor.execute("UPDATE tasks SET status = ?, updated_at = ? WHERE id = ?", (
+                new_status, datetime.now().isoformat(), task_id
+            ))
+            
         return {"success": True, "task_id": task_id, "status": new_status}
 
 class SubtasksPayload(BaseModel):
-    subtasks: List[Dict[str, Any]]
+    subtasks: list[dict[str, Any]]
 
 @router.post("/{task_id}/subtasks")
 def update_task_subtasks(task_id: int, payload: SubtasksPayload):
@@ -247,7 +342,7 @@ def handle_replan(payload: ReplanAction):
         cursor.execute("SELECT * FROM tasks WHERE id = ?", (task_id,))
         updated_row = cursor.fetchone()
         task_dict = dict(updated_row) if updated_row else {}
-        if "subtasks" in task_dict and task_dict["subtasks"]:
+        if task_dict.get("subtasks"):
             task_dict["subtasks"] = json.loads(task_dict["subtasks"])
         return {
             "success": True,

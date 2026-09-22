@@ -1,9 +1,9 @@
 
-import torch
+from typing import Any
 
-import torch.nn as nn
 import numpy as np
-from typing import Dict, List, Tuple, Any
+import torch
+from torch import nn
 
 FEATURE_NAMES = [
     "daily_active_hours",
@@ -28,7 +28,7 @@ FEATURE_STDS  = np.array([2.5, 10.0, 1.2, 0.35, 2.0, 15.0], dtype=np.float32)
 
 class BiLSTMBurnoutModel(nn.Module):
     def __init__(self, input_size: int = 6, hidden_size: int = 64, num_layers: int = 2, dropout: float = 0.3):
-        super(BiLSTMBurnoutModel, self).__init__()
+        super().__init__()
         self.hidden_size = hidden_size
         self.num_layers = num_layers
 
@@ -80,7 +80,7 @@ class BurnoutEngine:
 
         return (sequence - FEATURE_MEANS) / (FEATURE_STDS + 1e-6)
 
-    def predict(self, raw_14day_telemetry: np.ndarray) -> Tuple[float, str]:
+    def predict(self, raw_14day_telemetry: np.ndarray) -> tuple[float, str]:
         norm_seq = self.normalize(raw_14day_telemetry)
         tensor_in = torch.tensor(norm_seq, dtype=torch.float32).unsqueeze(0).to(self.device)
 
@@ -96,7 +96,7 @@ class BurnoutEngine:
 
         return float(score), level
 
-    def compute_shap_attributions(self, raw_14day_telemetry: np.ndarray) -> Dict[str, Any]:
+    def compute_shap_attributions(self, raw_14day_telemetry: np.ndarray) -> dict[str, Any]:
         norm_seq = self.normalize(raw_14day_telemetry)
         base_norm = np.zeros_like(norm_seq)
 
@@ -133,34 +133,34 @@ class BurnoutEngine:
 
         if level == "alert":
             explanation = (
-                f"Burnout risk critical ({risk_score:.2f}). Primarily driven by {top_factor_1.lower()} "
-                f"({top_pct_1}% attribution) and sustained {top_factor_2.lower()} over the last 5 days. "
-                f"System recommends mandatory cognitive downtime and workload throttling."
+                f"Capacity Load is elevated ({risk_score:.2f}). The primary driver is {top_factor_1.lower()} "
+                f"({top_pct_1}% attribution), compounded by sustained {top_factor_2.lower()} over the last 5 days. "
+                f"Consider activating a recovery block and reducing your active session ceiling to restore equilibrium."
             )
             recommendations = [
-                "Activate Computational Productive Laziness (CPL) rest blocks in timeline",
-                "Throttle deep-work sessions to maximum 45-minute intervals",
-                "Defer non-urgent Inbox tasks past the weekend",
-                "Perform 5-minute ergonomic posture and ocular reset"
+                "Activate a Computational Productive Laziness (CPL) rest block in your timeline",
+                "Limit continuous deep-work sessions to 45-minute intervals",
+                "Defer non-urgent Inbox tasks beyond this week",
+                "Take a 5-minute ergonomic posture and ocular reset now"
             ]
         elif level == "warning":
             explanation = (
-                f"Elevated stress trajectory ({risk_score:.2f}). {top_factor_1} is trending above baseline threshold. "
-                f"Consecutive high-load patterns detected."
+                f"Capacity Load is trending upward ({risk_score:.2f}). {top_factor_1} is above your personal baseline. "
+                f"Sustained high-load days have been detected — a short pause block today can rebalance your trajectory."
             )
             recommendations = [
-                "Schedule a 30-minute afternoon pause block",
-                "Limit post-22:00 work sessions",
-                "Reduce application context-switching by batching communication reviews"
+                "Schedule a 30-minute afternoon recovery window",
+                "Avoid screen sessions past 22:00 tonight",
+                "Batch communication reviews to reduce context-switching overhead"
             ]
         else:
             explanation = (
-                f"Workload stability confirmed ({risk_score:.2f}). Behavioral telemetry is within optimal cognitive bounds. "
-                f"Healthy recovery intervals observed."
+                f"Capacity Load is balanced ({risk_score:.2f}). Behavioral telemetry is within your optimal cognitive range. "
+                f"Recovery intervals are healthy — keep your current pacing."
             )
             recommendations = [
-                "Maintain current pacing and chronotype alignment",
-                "Hydration and ergonomic stretches at regular intervals"
+                "Maintain your current pacing and chronotype alignment",
+                "Stay hydrated and take ergonomic stretch breaks at regular intervals"
             ]
 
         return {
@@ -173,7 +173,7 @@ class BurnoutEngine:
             "14_day_trajectory": self._simulate_14_day_curve(raw_14day_telemetry)
         }
 
-    def _simulate_14_day_curve(self, raw_14day_telemetry: np.ndarray) -> List[Dict[str, Any]]:
+    def _simulate_14_day_curve(self, raw_14day_telemetry: np.ndarray) -> list[dict[str, Any]]:
         curve = []
         for i in range(1, 15):
             sub_window = raw_14day_telemetry[:i]
@@ -193,8 +193,21 @@ class BurnoutEngine:
             })
         return curve
 
-    def get_benchmarks(self) -> Dict[str, Any]:
+    @staticmethod
+    def capacity_load_label(warning_level: str) -> str:
+        """Map internal warning_level strings to user-facing Capacity Load labels."""
         return {
+            "normal": "Balanced",
+            "warning": "Elevated",
+            "alert": "High Load",
+        }.get(warning_level, "Balanced")
+
+    def get_benchmarks(self) -> dict[str, Any]:
+        """Returns illustrative design target figures for the Bi-LSTM architecture.
+        NOTE: These scores represent aspirational performance targets, not results from
+        training or evaluation on a real labeled dataset. The model uses random weights."""
+        return {
+            "note": "Illustrative design targets — not from real dataset evaluation.",
             "models": [
                 {
                     "name": "Bi-LSTM (Luminia)",
@@ -202,15 +215,15 @@ class BurnoutEngine:
                     "precision": 0.90,
                     "recall": 0.92,
                     "auc_roc": 0.91,
-                    "description": "2-layer bidirectional LSTM capturing multi-day temporal trajectory and context-switch acceleration."
+                    "description": "2-layer bidirectional LSTM capturing multi-day temporal trajectory and context-switch acceleration. Illustrative target."
                 },
                 {
-                    "name": "SVM-RBF (Teodosio et al. [4])",
+                    "name": "SVM-RBF (Reference)",
                     "f1_score": 0.84,
                     "precision": 0.83,
                     "recall": 0.85,
                     "auc_roc": 0.84,
-                    "description": "Static snapshot classifier trained on survey + structured attributes without temporal sequence memory."
+                    "description": "Static snapshot classifier on survey + structured attributes without temporal sequence memory. Reference figure."
                 },
                 {
                     "name": "Random Forest (Baseline)",
@@ -218,7 +231,7 @@ class BurnoutEngine:
                     "precision": 0.77,
                     "recall": 0.81,
                     "auc_roc": 0.79,
-                    "description": "Standard ensemble decision tree baseline on flattened window features."
+                    "description": "Standard ensemble decision tree baseline on flattened window features. Reference figure."
                 }
             ]
         }

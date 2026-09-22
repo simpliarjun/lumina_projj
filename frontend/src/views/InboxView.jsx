@@ -1,10 +1,11 @@
 import React, { useState } from 'react';
 import { Inbox, Plus, Trash2, ArrowRight } from 'lucide-react';
 
-export default function InboxView({ inboxTasks, onOpenAddModal, onScheduleToTimeline, onDeleteTask }) {
+export default function InboxView({ inboxTasks, onOpenAddModal, onScheduleToTimeline, onDeleteTask, selectedTimelineDate }) {
   const [schedulingTaskId, setSchedulingTaskId] = useState(null);
   const [targetTime, setTargetTime] = useState("11:00");
-  const targetDate = "2026-09-04";
+  // BUG-02 fix: use the currently selected timeline date instead of hardcoded past date
+  const targetDate = selectedTimelineDate || new Date().toISOString().split('T')[0];
 
   const handleConfirmSchedule = (task) => {
     onScheduleToTimeline(task.id, targetDate, targetTime);
@@ -74,7 +75,7 @@ export default function InboxView({ inboxTasks, onOpenAddModal, onScheduleToTime
 
         {inboxTasks.length === 0 ? (
           <div className="card" style={{ textAlign: 'center', padding: 'var(--space-8)', color: 'var(--label-secondary)' }}>
-            <div style={{ fontSize: 'var(--text-headline)', fontWeight: '600', color: 'var(--label-primary)', marginBottom: '4px' }}>
+            <div style={{ fontSize: 'var(--text-headline)', fontWeight: '600', color: 'var(--label-primary)', marginBottom: 'var(--space-1)' }}>
               Your Queue is Clear
             </div>
             <p style={{ fontSize: 'var(--text-subheadline)' }}>

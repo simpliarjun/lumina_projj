@@ -1,11 +1,11 @@
-import re
-from typing import Dict, List, Any
+from typing import Any
+
 
 class SocraticScopingAgent:
     def __init__(self):
         pass
 
-    def analyze_and_decompose(self, project_brief: str) -> Dict[str, Any]:
+    def analyze_and_decompose(self, project_brief: str) -> dict[str, Any]:
         cleaned = project_brief.strip()
         words = len(cleaned.split())
 
@@ -43,9 +43,9 @@ class SocraticScopingAgent:
             base_hours = 10.0
 
         socratic_questions = [
-            f"What is the client's concrete acceptance test for the initial milestone?",
-            f"Are there existing non-disclosure agreements (NDAs) that prohibit transmitting client assets to public cloud models?",
-            f"What is the agreed hourly overage rate if client revision rounds exceed two iterations?"
+            "What is the client's concrete acceptance test for the initial milestone?",
+            "Are there existing non-disclosure agreements (NDAs) that prohibit transmitting client assets to public cloud models?",
+            "What is the agreed hourly overage rate if client revision rounds exceed two iterations?"
         ]
 
         title_slug = " ".join(cleaned.split()[:5]).capitalize()

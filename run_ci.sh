@@ -41,7 +41,7 @@ cd "$DIR"
 
 echo -e "\n${BLUE}[4/5] Running Backend & AI Engines Pytest Suite...${NC}"
 PYTHONPATH="$DIR" "$DIR/venv/bin/pytest" "$DIR/backend/tests/test_luminia.py" -v --tb=short
-echo -e "${GREEN}✓ All 15 unit and AI integration test specifications passed.${NC}"
+echo -e "${GREEN}✓ All 56 unit and AI integration test specifications passed.${NC}"
 
 echo -e "\n${BLUE}[5/5] Executing Live End-to-End System Smoke Probes...${NC}"
 

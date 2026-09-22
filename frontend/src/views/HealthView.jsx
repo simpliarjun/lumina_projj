@@ -37,7 +37,8 @@ export default function HealthView({ energyLimit, setEnergyLimit, scheduledEnerg
     }
   };
 
-  const energyUsed = scheduledEnergyPoints || 12;
+  // HM-06 fix: use ?? not || so 0 EP (zero-task day) is not overridden by magic fallback
+  const energyUsed = scheduledEnergyPoints ?? 0;
   const usagePercentage = Math.min(100, Math.round((energyUsed / currentLimit) * 100));
 
   return (
@@ -177,7 +178,7 @@ export default function HealthView({ energyLimit, setEnergyLimit, scheduledEnerg
             borderRadius: 'var(--radius-control)',
             textAlign: 'center'
           }}>
-            <div style={{ fontSize: 'var(--text-caption)', color: 'var(--label-secondary)', marginBottom: '4px' }}>
+            <div style={{ fontSize: 'var(--text-caption)', color: 'var(--label-secondary)', marginBottom: 'var(--space-1)' }}>
               Head Posture
             </div>
             <div style={{ fontSize: 'var(--text-headline)', fontWeight: '600', color: 'var(--apple-green)' }}>
@@ -194,7 +195,7 @@ export default function HealthView({ energyLimit, setEnergyLimit, scheduledEnerg
             borderRadius: 'var(--radius-control)',
             textAlign: 'center'
           }}>
-            <div style={{ fontSize: 'var(--text-caption)', color: 'var(--label-secondary)', marginBottom: '4px' }}>
+            <div style={{ fontSize: 'var(--text-caption)', color: 'var(--label-secondary)', marginBottom: 'var(--space-1)' }}>
               Display Distance
             </div>
             <div style={{ fontSize: 'var(--text-headline)', fontWeight: '600', color: 'var(--label-primary)' }}>
@@ -211,7 +212,7 @@ export default function HealthView({ energyLimit, setEnergyLimit, scheduledEnerg
             borderRadius: 'var(--radius-control)',
             textAlign: 'center'
           }}>
-            <div style={{ fontSize: 'var(--text-caption)', color: 'var(--label-secondary)', marginBottom: '4px' }}>
+            <div style={{ fontSize: 'var(--text-caption)', color: 'var(--label-secondary)', marginBottom: 'var(--space-1)' }}>
               Blink Frequency
             </div>
             <div style={{ fontSize: 'var(--text-headline)', fontWeight: '600', color: 'var(--label-primary)' }}>

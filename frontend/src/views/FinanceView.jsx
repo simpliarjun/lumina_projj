@@ -1,7 +1,8 @@
 import React, { useState, useEffect } from 'react';
 import { Plus } from 'lucide-react';
+import SkeletonLoader from '../components/SkeletonLoader';
 
-export default function FinanceView() {
+export default function FinanceView({ isLoading }) {
   const [financeData, setFinanceData] = useState(null);
   const [loading, setLoading] = useState(true);
   const [newClientName, setNewClientName] = useState('');
@@ -22,6 +23,7 @@ export default function FinanceView() {
       });
   }, []);
 
+  // Use both the parent App loading state and the component's own loading state
   const handleAddClient = async () => {
     if (!newClientName) return;
     try {
@@ -47,17 +49,40 @@ export default function FinanceView() {
     }
   };
 
-  if (loading) {
+  if (loading || isLoading) {
     return (
-      <div className="view-content" style={{ color: 'var(--label-secondary)', fontSize: 'var(--text-subheadline)' }}>
-        Loading Financial Overview...
+      <div className="view-content" style={{ maxWidth: '780px', margin: '0 auto' }}>
+        <div style={{ display: 'flex', gap: 'var(--space-4)', marginBottom: 'var(--space-6)' }}>
+          <div style={{ flex: 1 }}><SkeletonLoader type="card" count={1} /></div>
+          <div style={{ flex: 1 }}><SkeletonLoader type="card" count={1} /></div>
+          <div style={{ flex: 1 }}><SkeletonLoader type="card" count={1} /></div>
+        </div>
+        <SkeletonLoader type="card" count={1} />
+        <SkeletonLoader type="card" count={1} />
       </div>
     );
   }
 
   const forecasts = financeData?.monthly_forecasts || [];
   const clients = financeData?.clients || [];
-  const outstandingTotal = financeData?.total_outstanding_invoices || 4700;
+  // BUG-01 fix: use ?? 0 instead of || 4700 (magic fallback)
+  const outstandingTotal = financeData?.total_outstanding_invoices ?? 0;
+
+  // BUG-01 fix: derive current-month figures from the forecasts array
+  const currentMonthKey = new Date().toISOString().slice(0, 7); // e.g. '2026-09'
+  const currentForecast = forecasts.find(f => f.month === currentMonthKey) || null;
+  const projectedRevenue = currentForecast?.projected_revenue ?? null;
+  const targetRevenue = currentForecast?.target_revenue ?? null;
+  const surplusPct = (projectedRevenue !== null && targetRevenue !== null && targetRevenue > 0)
+    ? (((projectedRevenue - targetRevenue) / targetRevenue) * 100).toFixed(0)
+    : null;
+
+  // BUG-01 fix: compute average hourly rate from clients array
+  const avgRate = clients.length > 0
+    ? Math.round(clients.reduce((sum, c) => sum + (c.hourly_rate || 0), 0) / clients.length)
+    : null;
+  // BUG-01 fix: count clients with outstanding invoices
+  const clientsDue = clients.filter(c => (c.outstanding_invoices || 0) > 0).length;
 
   return (
     <div className="view-content animate-fade-in" style={{ maxWidth: '780px', margin: '0 auto' }}>
@@ -91,19 +116,22 @@ export default function FinanceView() {
 
         <div className="card">
           <div style={{ fontSize: 'var(--text-caption)', fontWeight: '500', color: 'var(--label-secondary)' }}>
-            September Projected
+            {new Date().toLocaleString('en-US', { month: 'long' })} Projected
           </div>
           <div style={{
             fontSize: 'var(--text-title-1)',
             fontWeight: '700',
             letterSpacing: '-0.025em',
-            color: 'var(--apple-green)',
+            color: projectedRevenue !== null && targetRevenue !== null && projectedRevenue >= targetRevenue
+              ? 'var(--apple-green)' : 'var(--apple-orange)',
             margin: 'var(--space-1) 0'
           }}>
-            $11,500
+            {projectedRevenue !== null ? `$${projectedRevenue.toLocaleString()}` : '—'}
           </div>
           <div style={{ fontSize: 'var(--text-caption-2)', color: 'var(--label-tertiary)' }}>
-            Target: $9,500 (+21% surplus)
+            {targetRevenue !== null
+              ? `Target: $${targetRevenue.toLocaleString()}${surplusPct !== null ? ` (${surplusPct >= 0 ? '+' : ''}${surplusPct}%)` : ''}`
+              : 'No forecast set for this month'}
           </div>
         </div>
 
@@ -115,13 +143,13 @@ export default function FinanceView() {
             fontSize: 'var(--text-title-1)',
             fontWeight: '700',
             letterSpacing: '-0.025em',
-            color: 'var(--apple-orange)',
+            color: outstandingTotal > 0 ? 'var(--apple-orange)' : 'var(--apple-green)',
             margin: 'var(--space-1) 0'
           }}>
             ${outstandingTotal.toLocaleString()}
           </div>
           <div style={{ fontSize: 'var(--text-caption-2)', color: 'var(--label-tertiary)' }}>
-            2 client accounts due
+            {clientsDue > 0 ? `${clientsDue} client${clientsDue !== 1 ? 's' : ''} with open invoices` : 'All invoices cleared'}
           </div>
         </div>
 
@@ -136,10 +164,10 @@ export default function FinanceView() {
             color: 'var(--label-primary)',
             margin: 'var(--space-1) 0'
           }}>
-            3 Clients
+            {clients.length} {clients.length === 1 ? 'Client' : 'Clients'}
           </div>
           <div style={{ fontSize: 'var(--text-caption-2)', color: 'var(--apple-blue)' }}>
-            Average Rate: $95/hr
+            {avgRate !== null ? `Average Rate: $${avgRate}/hr` : 'No clients yet'}
           </div>
         </div>
       </div>

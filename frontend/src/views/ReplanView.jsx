@@ -71,7 +71,7 @@ export default function ReplanView({ tasks, onReplanAction }) {
 
         {incompleteTasks.length === 0 ? (
           <div className="card" style={{ textAlign: 'center', padding: 'var(--space-10) var(--space-4)', color: 'var(--label-secondary)' }}>
-            <div style={{ fontSize: 'var(--text-headline)', fontWeight: '600', color: 'var(--label-primary)', marginBottom: '4px' }}>
+            <div style={{ fontSize: 'var(--text-headline)', fontWeight: '600', color: 'var(--label-primary)', marginBottom: 'var(--space-1)' }}>
               All Caught Up
             </div>
             <p style={{ fontSize: 'var(--text-subheadline)' }}>

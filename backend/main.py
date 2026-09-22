@@ -1,31 +1,48 @@
 
-from fastapi import FastAPI, Request
-
-from fastapi.responses import JSONResponse
-
-from fastapi.middleware.cors import CORSMiddleware
+import os
 from contextlib import asynccontextmanager
 
 import uvicorn
-import os
+from fastapi import FastAPI, Request
+from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import JSONResponse
 
 from .db import init_db
-from .routes import tasks, burnout, rag, ergonomics, socratic, tone, finance, settings
+from .core.waf import WAFMiddleware
+from .routes import (
+    admin,
+    auth,
+    burnout,
+    ergonomics,
+    finance,
+    marketing,
+    privacy,
+    rag,
+    settings,
+    social,
+    socratic,
+    tasks,
+    tone,
+)
+
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
 
     init_db()
-    print("✨ Luminia OS Backend online. Local-first sovereign runtime active.")
+    # Luminia OS Backend online. Local-first sovereign runtime active.
     yield
-    print("🛑 Luminia OS Backend shutting down.")
+    # Luminia OS Backend shutting down.
 
 app = FastAPI(
     title="Luminia OS API",
     description="Privacy-Preserving, Human-Centric AI Operating System for the Independent Workforce",
-    version="1.0.0",
+    version="2.0.0",
     lifespan=lifespan
 )
+
+# WAF middleware — must be added before CORS so it intercepts first
+app.add_middleware(WAFMiddleware)
 
 allowed_origins_env = os.getenv("LUMINIA_ALLOWED_ORIGINS", "")
 if allowed_origins_env:
@@ -43,17 +60,24 @@ app.add_middleware(
     allow_origins=allowed_origins,
     allow_credentials=True,
     allow_methods=["GET", "POST", "PUT", "DELETE", "OPTIONS"],
-    allow_headers=["*"],
+    allow_headers=["Content-Type", "Accept", "Authorization", "X-Requested-With"],
 )
 
 @app.middleware("http")
 async def add_security_headers(request: Request, call_next):
     response = await call_next(request)
     response.headers["X-Content-Type-Options"] = "nosniff"
-    response.headers["X-Frame-Options"] = "SAMEORIGIN"
+    response.headers["X-Frame-Options"] = "DENY"
     response.headers["Referrer-Policy"] = "strict-origin-when-cross-origin"
     response.headers["Permissions-Policy"] = "camera=(self), microphone=(), geolocation=()"
     response.headers["X-XSS-Protection"] = "1; mode=block"
+    response.headers["Strict-Transport-Security"] = "max-age=63072000; includeSubDomains; preload"
+    response.headers["Content-Security-Policy"] = (
+        "default-src 'self'; script-src 'self' 'unsafe-inline'; "
+        "style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; "
+        "connect-src 'self' ws://localhost:8000 ws://127.0.0.1:8000; "
+        "font-src 'self' data:; frame-ancestors 'none'"
+    )
     return response
 
 @app.exception_handler(Exception)
@@ -68,6 +92,11 @@ async def global_exception_handler(request, exc: Exception):
 
 from fastapi.staticfiles import StaticFiles
 
+# Auth & admin routes (unauthenticated entry points)
+app.include_router(auth.router)
+app.include_router(admin.router)
+
+# Core domain routes
 app.include_router(tasks.router)
 app.include_router(burnout.router)
 app.include_router(rag.router)
@@ -76,14 +105,76 @@ app.include_router(socratic.router)
 app.include_router(tone.router)
 app.include_router(finance.router)
 app.include_router(settings.router)
+app.include_router(marketing.router)
+
+# New capability routes
+app.include_router(social.router)
+app.include_router(privacy.router)
+
+import asyncio
+
+from fastapi import WebSocket, WebSocketDisconnect
+
+
+@app.websocket("/api/telemetry/stream")
+async def telemetry_stream(websocket: WebSocket):
+    await websocket.accept()
+    try:
+        while True:
+            # Generate or fetch real-time telemetry
+            from .ai.burnout_engine import burnout_engine
+            # Simulate real-time fetch (non-blocking)
+            assessment = await asyncio.to_thread(burnout_engine.assess_capacity)
+            await websocket.send_json(assessment)
+            await asyncio.sleep(5)  # Push every 5 seconds
+    except WebSocketDisconnect:
+        pass
 
 @app.get("/api/health")
 def api_health():
+    """Real health check: probes the DB and verifies model readiness."""
+    import time
+
+    from .ai.burnout_engine import burnout_engine
+    from .db import get_db_context
+
+    checks: dict = {}
+
+    # Database probe
+    try:
+        with get_db_context() as conn:
+            cursor = conn.cursor()
+            cursor.execute("SELECT COUNT(*) AS task_count FROM tasks")
+            row = cursor.fetchone()
+            checks["database"] = {
+                "status": "ok",
+                "task_count": int(row["task_count"])
+            }
+    except Exception as e:
+        checks["database"] = {"status": "error", "detail": str(e)}
+
+    # Neural Model probe
+    # Using a structural zero-tensor to verify graph readiness without alerting history
+    try:
+        import numpy as np
+        probe_tensor = np.zeros((14, 6), dtype=np.float32)
+        score, level = burnout_engine.predict(probe_tensor)
+        checks["bi_lstm_engine"] = {
+            "status": "ok",
+            "sample_score": round(score, 3),
+            "level": level
+        }
+    except Exception as e:
+        checks["bi_lstm_engine"] = {"status": "error", "detail": str(e)}
+
+    all_ok = all(v.get("status") == "ok" for v in checks.values())
     return {
         "system": "Luminia AI Operating System",
-        "status": "Operational",
+        "status": "Operational" if all_ok else "Degraded",
         "mode": "Air-Gapped Local-First",
-        "version": "1.0.0"
+        "version": "1.0.0",
+        "timestamp": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()),
+        "checks": checks
     }
 
 from fastapi.responses import FileResponse

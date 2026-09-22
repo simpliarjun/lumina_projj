@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import { X, Check, Plus } from 'lucide-react';
+import FocusTrap from 'focus-trap-react';
 
 export default function SubtasksModal({ isOpen, onClose, task, onToggleSubtask, onAddSubtask }) {
   const [newSubtaskTitle, setNewSubtaskTitle] = useState('');
@@ -17,8 +18,9 @@ export default function SubtasksModal({ isOpen, onClose, task, onToggleSubtask, 
   };
 
   return (
-    <div className="modal-overlay" onClick={onClose}>
-      <div className="modal-sheet" onClick={e => e.stopPropagation()}>
+    <FocusTrap active={isOpen}>
+      <div className="modal-overlay" onClick={onClose}>
+        <div className="modal-sheet" onClick={e => e.stopPropagation()}>
         <div className="modal-sheet-header">
           <div>
             <span style={{ fontSize: 'var(--text-caption)', color: 'var(--apple-blue)', fontWeight: '600', textTransform: 'uppercase', letterSpacing: '0.04em' }}>
@@ -93,5 +95,6 @@ export default function SubtasksModal({ isOpen, onClose, task, onToggleSubtask, 
         </div>
       </div>
     </div>
+    </FocusTrap>
   );
 }

@@ -1,4 +1,5 @@
 import React from 'react';
+import { useLocation, useNavigate } from 'react-router-dom';
 import {
   Inbox,
   Clock,
@@ -6,11 +7,24 @@ import {
   HeartPulse,
   RotateCw,
   DollarSign,
+  Target,
+  BarChart3,
+  Shield,
+  UserCog,
   Settings,
-  Plus
+  Plus,
+  LogOut
 } from 'lucide-react';
+import { useAuth } from '../contexts/AuthContext';
 
-export default function Dock({ activeTab, setActiveTab, onOpenAddModal, inboxCount }) {
+export default function Dock({ onOpenAddModal, inboxCount }) {
+  const location = useLocation();
+  const navigate = useNavigate();
+  const { user, isAdmin, logout } = useAuth();
+
+  // Ensure the base path maps to timeline, otherwise use the path name
+  const activeTab = location.pathname === '/' ? 'timeline' : location.pathname.substring(1);
+
   const navItems = [
     { id: 'inbox', label: 'Inbox', icon: Inbox, badge: inboxCount > 0 ? inboxCount : null },
     { id: 'timeline', label: 'Timeline', icon: Clock },
@@ -18,8 +32,16 @@ export default function Dock({ activeTab, setActiveTab, onOpenAddModal, inboxCou
     { id: 'health', label: 'Health', icon: HeartPulse },
     { id: 'replan', label: 'Replan', icon: RotateCw },
     { id: 'finance', label: 'Finance', icon: DollarSign },
-    { id: 'settings', label: 'Settings', icon: Settings },
+    { id: 'marketing', label: 'Marketing', icon: Target },
+    { id: 'social', label: 'Social', icon: BarChart3 },
+    { id: 'privacy', label: 'Privacy', icon: Shield },
   ];
+
+  if (isAdmin) {
+    navItems.push({ id: 'admin', label: 'Admin', icon: UserCog });
+  }
+
+  navItems.push({ id: 'settings', label: 'Settings', icon: Settings });
 
   return (
     <nav className="bottom-dock" aria-label="Main Navigation">
@@ -29,7 +51,7 @@ export default function Dock({ activeTab, setActiveTab, onOpenAddModal, inboxCou
         return (
           <button
             key={item.id}
-            onClick={() => setActiveTab(item.id)}
+            onClick={() => navigate(item.id === 'timeline' ? '/' : `/${item.id}`)}
             className={`dock-item ${isActive ? 'active' : ''}`}
             id={`nav-${item.id}`}
             title={item.label}
@@ -71,6 +93,20 @@ export default function Dock({ activeTab, setActiveTab, onOpenAddModal, inboxCou
       >
         <Plus size={20} strokeWidth={2.5} />
       </button>
+
+      {user && (
+        <button
+          className="dock-item"
+          onClick={logout}
+          title={`Sign out (${user.email})`}
+          aria-label="Sign out"
+          style={{ opacity: 0.7 }}
+        >
+          <LogOut size={16} />
+          <span>Exit</span>
+        </button>
+      )}
     </nav>
   );
 }
+

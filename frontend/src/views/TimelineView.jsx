@@ -37,7 +37,9 @@ export default function TimelineView({
   onDeleteTask,
   onOpenSubtasks,
   onPrioritize,
-  prioritizationInfo
+  prioritizationInfo,
+  selectedDate,
+  onSelectDate
 }) {
   const [today] = useState(() => new Date());
 
@@ -55,9 +57,17 @@ export default function TimelineView({
     });
   }, [today]);
 
-  const [selectedDay, setSelectedDay] = useState(today.getDate());
+  // SM-02: selectedDay is driven by the lifted App-level selectedDate prop.
+  // Fall back to today if the prop isn't set yet.
+  const effectiveDate = selectedDate || today.toISOString().split('T')[0];
+  const currentDayObj = daysOfWeek.find(d => d.fullDate === effectiveDate) || daysOfWeek.find(d => d.isToday);
+  const selectedDay = currentDayObj?.num;
 
-  const currentDayObj = daysOfWeek.find(d => d.num === selectedDay);
+  const handleSelectDay = (dayNum) => {
+    const dayObj = daysOfWeek.find(d => d.num === dayNum);
+    if (dayObj && onSelectDate) onSelectDate(dayObj.fullDate);
+  };
+
   const matchingDateTasks = currentDayObj ? tasks.filter(t => t.status !== 'inbox' && t.scheduled_date === currentDayObj.fullDate) : [];
   const scheduledTasks = matchingDateTasks.length > 0 ? matchingDateTasks : tasks.filter(t => t.status !== 'inbox');
 
@@ -69,23 +79,12 @@ export default function TimelineView({
   return (
     <div className="view-content animate-fade-in">
 
-      <div style={{
-        display: 'flex',
-        alignItems: 'center',
-        justifyContent: 'space-between',
-        marginBottom: 'var(--space-5)'
-      }}>
+      <div className="timeline-header-wrap">
         <div>
-          <div style={{ fontSize: 'var(--text-footnote)', fontWeight: '500', color: 'var(--apple-blue)', textTransform: 'uppercase', letterSpacing: '0.04em' }}>
+          <div className="timeline-header-subtitle">
             Schedule
           </div>
-          <h2 style={{
-            fontSize: 'var(--text-title-1)',
-            fontWeight: '700',
-            letterSpacing: '-0.025em',
-            color: 'var(--label-primary)',
-            marginTop: '2px'
-          }}>
+          <h2 className="timeline-header-title">
             {formattedHeaderDate}
           </h2>
         </div>
@@ -102,48 +101,19 @@ export default function TimelineView({
         </button>
       </div>
 
-      <div style={{
-        display: 'grid',
-        gridTemplateColumns: 'repeat(7, 1fr)',
-        gap: 'var(--space-2)',
-        marginBottom: 'var(--space-6)',
-        backgroundColor: 'var(--system-card-bg)',
-        padding: 'var(--space-2)',
-        borderRadius: 'var(--radius-card)',
-        border: '1px solid var(--separator)',
-        boxShadow: 'var(--shadow-subtle)'
-      }}>
+      <div className="timeline-day-picker">
         {daysOfWeek.map((day) => {
           const isSelected = selectedDay === day.num;
           return (
             <button
               key={day.num}
-              onClick={() => setSelectedDay(day.num)}
-              style={{
-                display: 'flex',
-                flexDirection: 'column',
-                alignItems: 'center',
-                padding: 'var(--space-3) 0',
-                borderRadius: 'var(--radius-control)',
-                backgroundColor: isSelected ? 'var(--apple-blue)' : 'transparent',
-                color: isSelected ? '#FFFFFF' : 'var(--label-secondary)',
-                transition: 'all var(--transition-quick)'
-              }}
+              onClick={() => handleSelectDay(day.num)}
+              className={`timeline-day-btn ${isSelected ? 'selected' : ''}`}
             >
-              <span style={{
-                fontSize: 'var(--text-caption)',
-                fontWeight: isSelected ? '600' : '500',
-                opacity: isSelected ? 0.9 : 0.7,
-                textTransform: 'uppercase'
-              }}>
+              <span className="timeline-day-name">
                 {day.name}
               </span>
-              <span style={{
-                fontSize: 'var(--text-headline)',
-                fontWeight: '700',
-                marginTop: '2px',
-                color: isSelected ? '#FFFFFF' : 'var(--label-primary)'
-              }}>
+              <span className="timeline-day-num">
                 {day.num}
               </span>
             </button>
@@ -152,17 +122,7 @@ export default function TimelineView({
       </div>
 
       {prioritizationInfo?.cpl_recommendation && (
-        <div style={{
-          backgroundColor: 'var(--apple-blue-subtle)',
-          border: '1px solid rgba(0, 113, 227, 0.2)',
-          borderRadius: 'var(--radius-control)',
-          padding: 'var(--space-3) var(--space-4)',
-          marginBottom: 'var(--space-5)',
-          display: 'flex',
-          alignItems: 'center',
-          justifyContent: 'space-between',
-          fontSize: 'var(--text-footnote)'
-        }}>
+        <div className="timeline-cpl-banner">
           <div style={{ display: 'flex', alignItems: 'center', gap: 'var(--space-2)' }}>
             <Coffee size={15} color="var(--apple-blue)" strokeWidth={2} />
             <span style={{ color: 'var(--label-primary)' }}>
@@ -178,7 +138,7 @@ export default function TimelineView({
       <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-3)' }}>
         {scheduledTasks.length === 0 ? (
           <div className="card" style={{ textAlign: 'center', padding: 'var(--space-12) var(--space-6)', color: 'var(--label-secondary)' }}>
-            <div style={{ fontSize: 'var(--text-headline)', fontWeight: '600', marginBottom: '4px', color: 'var(--label-primary)' }}>
+            <div style={{ fontSize: 'var(--text-headline)', fontWeight: '600', marginBottom: 'var(--space-1)', color: 'var(--label-primary)' }}>
               No Scheduled Tasks
             </div>
             <p style={{ fontSize: 'var(--text-subheadline)' }}>
@@ -195,7 +155,8 @@ export default function TimelineView({
             return (
               <React.Fragment key={task.id}>
 
-                {task.start_time === '14:30' && (
+                {/* BUG-03 fix: check is_restorative flag, not a magic start_time string */}
+                {task.is_restorative === 1 && (
                   <div style={{
                     display: 'flex',
                     alignItems: 'center',

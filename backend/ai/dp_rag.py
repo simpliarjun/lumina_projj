@@ -1,8 +1,9 @@
+import hashlib
 import math
 import re
-import hashlib
+from typing import Any
+
 import numpy as np
-from typing import List, Dict, Any, Tuple
 
 EMBEDDING_DIM = 384
 
@@ -12,7 +13,7 @@ def _deterministic_token_hash(token_str: str) -> int:
 def clean_text(text: str) -> str:
     return re.sub(r'\s+', ' ', text).strip()
 
-def chunk_text(text: str, max_tokens: int = 512, overlap: int = 50) -> List[str]:
+def chunk_text(text: str, max_tokens: int = 512, overlap: int = 50) -> list[str]:
     words = text.split()
     if not words:
         return []
@@ -68,10 +69,10 @@ class DPRAGPipeline:
     def exponential_mechanism_retrieval(
         self,
         query: str,
-        chunks: List[Dict[str, Any]],
+        chunks: list[dict[str, Any]],
         epsilon: float = 1.0,
         top_k: int = 3
-    ) -> Dict[str, Any]:
+    ) -> dict[str, Any]:
         if not chunks or top_k <= 0:
             return {
                 "query": query,
@@ -183,7 +184,7 @@ class DPRAGPipeline:
         else:
             return "Permissive Privacy (Near-Deterministic Similarity)"
 
-    def _synthesize_answer(self, query: str, retrieved: List[Dict[str, Any]]) -> str:
+    def _synthesize_answer(self, query: str, retrieved: list[dict[str, Any]]) -> str:
         if not retrieved:
             return "No matching local documents found within the privacy budget."
 
@@ -214,7 +215,7 @@ class DPRAGPipeline:
         answer = (
             f"Based on local analysis of private documents ({docs_str}) under Differential Privacy:\n\n"
             f"• " + "\n• ".join(key_excerpts) + "\n\n"
-            f"🔒 Privacy Guarantee: Retrieved locally with zero token transmission outside your hardware. NDA terms remain 100% sovereign."
+            "🔒 Privacy Guarantee: Retrieved locally with zero token transmission outside your hardware. NDA terms remain 100% sovereign."
         )
         return answer
 

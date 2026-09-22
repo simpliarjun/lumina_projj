@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import { Routes, Route, Navigate } from 'react-router-dom';
 import Header from './components/Header';
 import Dock from './components/Dock';
 import TimelineView from './views/TimelineView';
@@ -8,12 +9,20 @@ import HealthView from './views/HealthView';
 import ReplanView from './views/ReplanView';
 import FinanceView from './views/FinanceView';
 import SettingsView from './views/SettingsView';
+import MarketingView from './views/MarketingView';
+import SocialAnalyticsView from './views/SocialAnalyticsView';
+import PrivacyVaultView from './views/PrivacyVaultView';
+import AdminView from './views/AdminView';
 import TaskModal from './components/TaskModal';
 import SubtasksModal from './components/SubtasksModal';
+import AuthModal from './components/AuthModal';
+import AdminRoute from './components/AdminRoute';
+import { useAuth } from './contexts/AuthContext';
 
 export default function App() {
-  const [activeTab, setActiveTab] = useState('timeline');
+  const { isAuthenticated, loading: authLoading } = useAuth();
   const [tasks, setTasks] = useState([]);
+  const [isLoading, setIsLoading] = useState(true);
   const [burnoutData, setBurnoutData] = useState(null);
   const [settings, setSettings] = useState({});
   const [prioritizationInfo, setPrioritizationInfo] = useState(null);
@@ -41,10 +50,14 @@ export default function App() {
   const [activeSubtasksTask, setActiveSubtasksTask] = useState(null);
 
   const [energyLimit, setEnergyLimit] = useState(20);
+  // SM-02/BUG-02: selected date lifted from TimelineView so InboxView can schedule to the right day
+  const [selectedTimelineDate, setSelectedTimelineDate] = useState(
+    () => new Date().toISOString().split('T')[0]
+  );
 
   const loadTasks = async () => {
     try {
-      const res = await fetch('/api/tasks');
+      const res = await fetch('/api/tasks', { credentials: 'include' });
       if (!res.ok) throw new Error(`HTTP ${res.status}`);
       const data = await res.json();
       setTasks(Array.isArray(data) ? data : []);
@@ -56,20 +69,40 @@ export default function App() {
 
   const loadBurnout = async () => {
     try {
-      const res = await fetch('/api/burnout/status');
+      const res = await fetch('/api/burnout/status', { credentials: 'include' });
       if (!res.ok) throw new Error(`HTTP ${res.status}`);
       const data = await res.json();
       if (data && typeof data === 'object' && !data.detail) {
         setBurnoutData(data);
+        if (data.warning_level) {
+          document.body.setAttribute('data-capacity-load', data.warning_level);
+        }
       }
     } catch (e) {
-      console.error("Failed to load burnout assessment:", e);
+      console.error("Failed to load capacity load status:", e);
+    }
+  };
+
+  const triggerBurnoutAssessment = async () => {
+    // EH-01: POST /assess writes the new assessment; GET /status is read-only
+    try {
+      const res = await fetch('/api/burnout/assess', { method: 'POST', credentials: 'include' });
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      const data = await res.json();
+      if (data && typeof data === 'object' && !data.detail) {
+        setBurnoutData(data);
+        if (data.warning_level) {
+          document.body.setAttribute('data-capacity-load', data.warning_level);
+        }
+      }
+    } catch (e) {
+      console.error("Failed to trigger capacity assessment:", e);
     }
   };
 
   const loadSettings = async () => {
     try {
-      const res = await fetch('/api/settings');
+      const res = await fetch('/api/settings', { credentials: 'include' });
       if (!res.ok) throw new Error(`HTTP ${res.status}`);
       const data = await res.json();
       if (data && typeof data === 'object' && !Array.isArray(data) && !data.detail) {
@@ -87,11 +120,60 @@ export default function App() {
   };
 
   useEffect(() => {
+    let ws = null;
+    let reconnectTimeout = null;
+
+    const connectWebSocket = () => {
+      // Use wss:// if hosted securely, ws:// for local
+      const protocol = window.location.protocol === 'https:' ? 'wss:' : 'ws:';
+      const wsUrl = process.env.NODE_ENV === 'production' 
+        ? `${protocol}//${window.location.host}/api/telemetry/stream` 
+        : `ws://localhost:8000/api/telemetry/stream`;
+        
+      ws = new WebSocket(wsUrl);
+
+      ws.onmessage = (event) => {
+        try {
+          const data = JSON.parse(event.data);
+          if (data && typeof data === 'object' && !data.detail) {
+            setBurnoutData(data);
+            if (data.warning_level) {
+              document.body.setAttribute('data-capacity-load', data.warning_level);
+            }
+          }
+        } catch (e) {
+          console.error("Failed to parse telemetry stream:", e);
+        }
+      };
+
+      ws.onclose = () => {
+        reconnectTimeout = setTimeout(connectWebSocket, 5000);
+      };
+
+      ws.onerror = (err) => {
+        console.error("Telemetry WebSocket error:", err);
+        ws.close();
+      };
+    };
+
+    connectWebSocket();
+
+    return () => {
+      if (ws) ws.close();
+      if (reconnectTimeout) clearTimeout(reconnectTimeout);
+    };
+  }, []);
+
+  useEffect(() => {
+    if (!isAuthenticated) return;
     const init = async () => {
-      await Promise.all([loadTasks(), loadBurnout(), loadSettings()]);
+      setIsLoading(true);
+      await Promise.all([loadTasks(), loadSettings()]);
+      await loadBurnout();
+      setIsLoading(false);
     };
     init();
-  }, []);
+  }, [isAuthenticated]);
 
   const handleToggleComplete = async (task) => {
     const newStatus = task.status === 'completed' ? 'scheduled' : 'completed';
@@ -199,13 +281,17 @@ export default function App() {
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ subtasks: updatedSubtasks })
       });
+      // EH-04: guard against non-ok responses before using JSON as task data
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
       const updated = await res.json();
-      setTasks(prev => prev.map(t => t.id === updated.id ? updated : t));
-      if (activeSubtasksTask?.id === taskId) {
-        setActiveSubtasksTask(updated);
+      if (updated && updated.id) {
+        setTasks(prev => prev.map(t => t.id === updated.id ? updated : t));
+        if (activeSubtasksTask?.id === taskId) {
+          setActiveSubtasksTask(updated);
+        }
       }
     } catch (e) {
-      console.error(e);
+      console.error("Failed to add subtask:", e);
     }
   };
 
@@ -275,66 +361,95 @@ export default function App() {
       />
 
       <main style={{ flex: 1 }}>
-        {activeTab === 'timeline' && (
-          <TimelineView
-            tasks={tasks}
-            onToggleComplete={handleToggleComplete}
-            onDeleteTask={handleDeleteTask}
-            onOpenSubtasks={(t) => setActiveSubtasksTask(t)}
-            onPrioritize={handleRunPrioritization}
-            prioritizationInfo={prioritizationInfo}
-          />
-        )}
+        <Routes>
+          <Route path="/" element={
+            <TimelineView
+              tasks={tasks}
+              isLoading={isLoading}
+              onToggleComplete={handleToggleComplete}
+              onDeleteTask={handleDeleteTask}
+              onOpenSubtasks={(t) => setActiveSubtasksTask(t)}
+              onPrioritize={handleRunPrioritization}
+              prioritizationInfo={prioritizationInfo}
+              selectedDate={selectedTimelineDate}
+              onSelectDate={setSelectedTimelineDate}
+            />
+          } />
+          
+          <Route path="/inbox" element={
+            <InboxView
+              inboxTasks={inboxTasks}
+              isLoading={isLoading}
+              onOpenAddModal={handleOpenAddModal}
+              onScheduleToTimeline={handleScheduleFromInbox}
+              onDeleteTask={handleDeleteTask}
+              selectedTimelineDate={selectedTimelineDate}
+            />
+          } />
 
-        {activeTab === 'inbox' && (
-          <InboxView
-            inboxTasks={inboxTasks}
-            onOpenAddModal={handleOpenAddModal}
-            onScheduleToTimeline={handleScheduleFromInbox}
-            onDeleteTask={handleDeleteTask}
-          />
-        )}
+          <Route path="/ai" element={
+            <AIHubView
+              burnoutData={burnoutData}
+              isLoading={isLoading}
+              onRefreshBurnout={triggerBurnoutAssessment}
+              onInjectTasks={loadTasks}
+            />
+          } />
 
-        {activeTab === 'ai' && (
-          <AIHubView
-            burnoutData={burnoutData}
-            onRefreshBurnout={loadBurnout}
-            onInjectTasks={loadTasks}
-          />
-        )}
+          <Route path="/health" element={
+            <HealthView
+              energyLimit={energyLimit}
+              isLoading={isLoading}
+              setEnergyLimit={setEnergyLimit}
+              scheduledEnergyPoints={Math.max(0, energyUsed)}
+            />
+          } />
 
-        {activeTab === 'health' && (
-          <HealthView
-            energyLimit={energyLimit}
-            setEnergyLimit={setEnergyLimit}
-            scheduledEnergyPoints={Math.max(0, energyUsed)}
-          />
-        )}
+          <Route path="/replan" element={
+            <ReplanView
+              tasks={tasks}
+              isLoading={isLoading}
+              onReplanAction={handleReplanAction}
+            />
+          } />
 
-        {activeTab === 'replan' && (
-          <ReplanView
-            tasks={tasks}
-            onReplanAction={handleReplanAction}
-          />
-        )}
+          <Route path="/finance" element={
+            <FinanceView isLoading={isLoading} />
+          } />
 
-        {activeTab === 'finance' && (
-          <FinanceView />
-        )}
+          <Route path="/marketing" element={
+            <MarketingView isLoading={isLoading} />
+          } />
 
-        {activeTab === 'settings' && (
-          <SettingsView
-            settings={settings}
-            theme={theme}
-            onToggleTheme={toggleTheme}
-            onUpdateSettings={handleUpdateSettings}
-          />
-        )}
+          <Route path="/social" element={
+            <SocialAnalyticsView />
+          } />
+
+          <Route path="/privacy" element={
+            <PrivacyVaultView />
+          } />
+
+          <Route path="/admin" element={
+            <AdminRoute>
+              <AdminView />
+            </AdminRoute>
+          } />
+
+          <Route path="/settings" element={
+            <SettingsView
+              settings={settings}
+              isLoading={isLoading}
+              theme={theme}
+              onToggleTheme={toggleTheme}
+              onUpdateSettings={handleUpdateSettings}
+            />
+          } />
+          
+          <Route path="*" element={<Navigate to="/" replace />} />
+        </Routes>
       </main>
 
       <Dock
-        activeTab={activeTab}
-        setActiveTab={setActiveTab}
         onOpenAddModal={() => handleOpenAddModal('scheduled')}
         inboxCount={inboxTasks.length}
       />
@@ -344,6 +459,8 @@ export default function App() {
         onClose={() => setIsAddModalOpen(false)}
         onSave={handleCreateTask}
         defaultStatus={addModalDefaultStatus}
+        defaultDate={addModalDefaultStatus === 'scheduled' ? selectedTimelineDate : null}
+        burnoutData={burnoutData}
       />
 
       <SubtasksModal
@@ -353,6 +470,11 @@ export default function App() {
         onToggleSubtask={handleToggleSubtask}
         onAddSubtask={handleAddSubtask}
       />
+
+      {/* Auth Gatekeeper: Render Cupertino Auth Modal when unauthenticated */}
+      {!isAuthenticated && !authLoading && (
+        <AuthModal isOpen={true} />
+      )}
     </div>
   );
 }

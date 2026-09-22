@@ -1,5 +1,5 @@
-import re
-from typing import Dict, Any
+from typing import Any
+
 
 class EmotionalToneGuard:
     def __init__(self):
@@ -9,7 +9,7 @@ class EmotionalToneGuard:
             "unacceptable", "waste of my time", "do your job", "ridiculous"
         ]
 
-    def analyze_tone(self, draft_message: str, client_name: str = "Client") -> Dict[str, Any]:
+    def analyze_tone(self, draft_message: str, client_name: str = "Client") -> dict[str, Any]:
         text = draft_message.strip()
         lower = text.lower()
 
