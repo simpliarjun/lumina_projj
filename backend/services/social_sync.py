@@ -27,7 +27,7 @@ class BaseSyncAdapter:
     def normalize(self, raw_data: dict) -> dict:
         """Normalize raw API response into social_metrics schema."""
         return {
-            "platform": self.platform,
+            "platform": raw_data.get("platform") or self.platform,
             "handle": raw_data.get("handle", ""),
             "date": raw_data.get("date", datetime.now(timezone.utc).strftime("%Y-%m-%d")),
             "impressions": int(raw_data.get("impressions", 0)),

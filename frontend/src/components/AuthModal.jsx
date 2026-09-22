@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { useAuth } from '../contexts/AuthContext';
 import { Shield, Eye, EyeOff, LogIn, UserPlus, Mail, Lock, User, AlertTriangle, Loader2 } from 'lucide-react';
 import FocusTrap from 'focus-trap-react';
@@ -6,12 +6,25 @@ import FocusTrap from 'focus-trap-react';
 export default function AuthModal() {
   const { login, register } = useAuth();
   const [mode, setMode] = useState('login'); // 'login' | 'register'
+  const [isSetup, setIsSetup] = useState(false);
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [fullName, setFullName] = useState('');
   const [showPassword, setShowPassword] = useState(false);
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
+
+  useEffect(() => {
+    fetch('/api/auth/setup-status')
+      .then(res => res.json())
+      .then(data => {
+        if (data.setup_required || data.user_count === 0) {
+          setIsSetup(true);
+          setMode('register');
+        }
+      })
+      .catch(() => {});
+  }, []);
 
   const handleSubmit = async (e) => {
     e.preventDefault();
@@ -36,6 +49,7 @@ export default function AuthModal() {
   };
 
   const toggleMode = () => {
+    if (isSetup) return;
     setMode(mode === 'login' ? 'register' : 'login');
     setError('');
   };
@@ -49,9 +63,19 @@ export default function AuthModal() {
             <div className="auth-logo-ring">
               <Shield size={32} strokeWidth={1.8} />
             </div>
-            <h1 className="auth-title">Luminia</h1>
+            <h1 className="auth-title">
+              {isSetup ? 'Initial Setup' : 'Luminia'}
+            </h1>
+            {isSetup && (
+              <div className="auth-setup-banner">
+                <Shield size={14} />
+                <span>Primary Administrator Bootstrap</span>
+              </div>
+            )}
             <p className="auth-subtitle">
-              {mode === 'login'
+              {isSetup
+                ? 'Create the primary root administrator account to bootstrap this sovereign instance.'
+                : mode === 'login'
                 ? 'Sign in to your sovereign workspace'
                 : 'Create your sovereign workspace'}
             </p>
@@ -149,12 +173,14 @@ export default function AuthModal() {
             </button>
           </form>
 
-          <div className="auth-mode-toggle">
-            <span>{mode === 'login' ? "Don't have an account?" : 'Already have an account?'}</span>
-            <button type="button" className="btn-link" onClick={toggleMode}>
-              {mode === 'login' ? 'Sign Up' : 'Sign In'}
-            </button>
-          </div>
+          {!isSetup && (
+            <div className="auth-mode-toggle">
+              <span>{mode === 'login' ? "Don't have an account?" : 'Already have an account?'}</span>
+              <button type="button" className="btn-link" onClick={toggleMode}>
+                {mode === 'login' ? 'Sign Up' : 'Sign In'}
+              </button>
+            </div>
+          )}
 
           <div className="auth-footer-badge">
             <Shield size={12} />

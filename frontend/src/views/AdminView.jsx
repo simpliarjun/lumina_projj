@@ -15,6 +15,9 @@ export default function AdminView() {
   const [expandedLog, setExpandedLog] = useState(null);
   const [loading, setLoading] = useState(true);
 
+  const [maintenanceMode, setMaintenanceMode] = useState(false);
+  const [maintenanceLoading, setMaintenanceLoading] = useState(false);
+
   const fetchUsers = useCallback(async () => {
     try {
       const res = await fetch('/api/admin/users', { credentials: 'include' });
@@ -40,10 +43,39 @@ export default function AdminView() {
     } catch { /* */ }
   }, []);
 
+  const fetchMaintenance = useCallback(async () => {
+    try {
+      const res = await fetch('/api/admin/maintenance', { credentials: 'include' });
+      if (res.ok) {
+        const data = await res.json();
+        setMaintenanceMode(Boolean(data.maintenance_mode));
+      }
+    } catch { /* */ }
+  }, []);
+
   useEffect(() => {
-    Promise.all([fetchUsers(), fetchAuditLogs(), fetchSystemHealth()])
+    Promise.all([fetchUsers(), fetchAuditLogs(), fetchSystemHealth(), fetchMaintenance()])
       .finally(() => setLoading(false));
-  }, [fetchUsers, fetchAuditLogs, fetchSystemHealth]);
+  }, [fetchUsers, fetchAuditLogs, fetchSystemHealth, fetchMaintenance]);
+
+  const toggleMaintenance = async () => {
+    setMaintenanceLoading(true);
+    try {
+      const res = await fetch('/api/admin/maintenance', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        credentials: 'include',
+        body: JSON.stringify({ enabled: !maintenanceMode }),
+      });
+      if (res.ok) {
+        const data = await res.json();
+        setMaintenanceMode(Boolean(data.maintenance_mode));
+      }
+    } catch { /* */ }
+    finally {
+      setMaintenanceLoading(false);
+    }
+  };
 
   const toggleActive = async (userId) => {
     const res = await fetch(`/api/admin/users/${userId}/toggle-active`, {
@@ -278,8 +310,44 @@ export default function AdminView() {
               <button className="btn-primary" onClick={terminateAllSessions} style={{ backgroundColor: 'var(--apple-red)' }}>
                 <Trash2 size={14} /> Terminate All Sessions
               </button>
-              <button className="btn-secondary" onClick={() => { fetchUsers(); fetchAuditLogs(); fetchSystemHealth(); }}>
+              <button className="btn-secondary" onClick={() => { fetchUsers(); fetchAuditLogs(); fetchSystemHealth(); fetchMaintenance(); }}>
                 <RefreshCw size={14} /> Refresh Data
+              </button>
+            </div>
+          </div>
+
+          {/* Maintenance Mode Gatekeeper */}
+          <div className="card" style={{ marginBottom: 'var(--space-5)' }}>
+            <div className="card-header">
+              <div>
+                <div className="card-title">Maintenance Mode Gatekeeper</div>
+                <div className="card-subtitle">
+                  Restricts API access to administrators only; non-admin clients receive HTTP 503
+                </div>
+              </div>
+              <span className={`status-pill ${maintenanceMode ? 'locked' : 'active'}`}>
+                {maintenanceMode ? 'Maintenance Active' : 'System Operational'}
+              </span>
+            </div>
+            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginTop: 'var(--space-3)', gap: 'var(--space-4)', flexWrap: 'wrap' }}>
+              <p style={{ fontSize: 'var(--text-subheadline)', color: 'var(--label-secondary)', margin: 0, flex: 1, minWidth: 260 }}>
+                {maintenanceMode
+                  ? 'Active: All non-admin endpoints and regular user traffic are blocked by the on-device WAF.'
+                  : 'Inactive: Normal operation. All authorized users have full sovereign access.'}
+              </p>
+              <button
+                className={maintenanceMode ? 'btn-primary' : 'destructive-btn'}
+                onClick={toggleMaintenance}
+                disabled={maintenanceLoading}
+                style={{ minWidth: 170, padding: '9px 16px', borderRadius: 'var(--radius-control)' }}
+              >
+                {maintenanceLoading ? (
+                  <RefreshCw size={14} className="spin-animation" />
+                ) : maintenanceMode ? (
+                  'Disable Maintenance'
+                ) : (
+                  'Enable Maintenance'
+                )}
               </button>
             </div>
           </div>

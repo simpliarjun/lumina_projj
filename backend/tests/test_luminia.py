@@ -1203,3 +1203,187 @@ def test_audit_log_hash_chain():
         older = rows[1]
         assert latest["previous_hash"] == older["integrity_hash"]
 
+
+def test_creator_videos_ingestion_and_clustering():
+    # 1. Test Overview endpoint
+    res = client.get("/api/creator/overview")
+    assert res.status_code == 200
+    data = res.json()
+    assert "total_videos" in data
+    assert "avg_apv" in data
+    assert "cluster_breakdown" in data
+    assert "retention_curve" in data
+    assert len(data["retention_curve"]) > 0
+
+    # 2. Test Ingest endpoint with JSON
+    ingest_payload = {
+        "format": "json",
+        "data": [
+            {
+                "video_id": "test_vid_101",
+                "title": "Automated Unit Test Video on Edge AI",
+                "published_at": "2026-09-20T10:00:00Z",
+                "views": 15000,
+                "watch_time_hours": 1200.0,
+                "average_view_duration_seconds": 280.0,
+                "average_percentage_viewed": 58.0,
+                "ctr": 9.5,
+                "likes": 850,
+                "comments": 72,
+                "tags": ["unit_test", "edge", "ai"]
+            }
+        ]
+    }
+    i_res = client.post("/api/creator/ingest", json=ingest_payload)
+    assert i_res.status_code == 200
+    assert i_res.json()["status"] == "success"
+
+    # 3. Test Cluster endpoint
+    c_res = client.post("/api/creator/cluster")
+    assert c_res.status_code == 200
+    c_data = c_res.json()
+    assert "clusters" in c_data
+
+    # 4. Test Videos list
+    v_res = client.get("/api/creator/videos")
+    assert v_res.status_code == 200
+    videos = v_res.json()
+    assert len(videos) >= 1
+    assert any(v["video_id"] == "test_vid_101" for v in videos)
+
+
+def test_cognitive_ideator_burnout_protective_filtering():
+    from backend.ai.creator_ideator import creator_ideator
+
+    # Test ideas generation
+    gen_res = client.post("/api/creator/ideas/generate", json={"topic_seed": "Differential Privacy in SQLite"})
+    assert gen_res.status_code == 200
+    data = gen_res.json()
+    assert "pacing" in data
+    assert "ideas" in data
+    assert len(data["ideas"]) >= 3
+
+    # Check that each candidate idea has format, strain, and hooks
+    for idea in data["ideas"]:
+        assert "energy_points" in idea
+        assert "hook_variations" in idea
+        assert "title_variations" in idea
+        assert len(idea["hook_variations"]) == 3
+        assert len(idea["title_variations"]) == 5
+
+
+def test_shooting_rundown_timeline_injection():
+    # 1. Create a draft idea
+    draft_payload = {
+        "title": "Automated Test Idea for Timeline Injection",
+        "format_type": "short",
+        "energy_points": 2,
+        "narrative_outline": "A-Roll: Setup\nB-Roll: Screen recording\nProof: Verified run\nCTA: Star on GitHub",
+        "status": "backlog"
+    }
+    c_res = client.post("/api/creator/ideas", json=draft_payload)
+    assert c_res.status_code == 200
+    idea_id = c_res.json()["idea_id"]
+
+    # 2. Inject into timeline
+    inj_res = client.post(f"/api/creator/ideas/{idea_id}/inject-timeline", json={"target_date": "2026-09-30"})
+    assert inj_res.status_code == 200
+    inj_data = inj_res.json()
+    assert inj_data["success"] is True
+    task_id = inj_data["task_id"]
+
+    # 3. Verify task exists in /api/tasks and is HMAC signed
+    from backend.db import get_db_context
+    with get_db_context() as conn:
+        cursor = conn.cursor()
+        cursor.execute("SELECT * FROM tasks WHERE id = ?", (task_id,))
+        t = cursor.fetchone()
+        assert t is not None
+        assert "Automated Test Idea" in t["title"]
+        assert t["integrity_hash"] is not None
+
+
+def test_trend_radar_velocity_calculation():
+    from backend.services.trend_radar import trend_radar
+
+    # Velocity formula check: (Delta / Base) * ln(1 + Density)
+    vel = trend_radar.calculate_velocity(300.0, 100.0, 3.0)
+    expected = 3.0 * np.log(4.0)
+    assert abs(vel - round(expected, 2)) < 0.05
+
+    # Phase classification check
+    assert trend_radar.classify_opportunity_phase(3.2) == "Early Ascent"
+    assert trend_radar.classify_opportunity_phase(1.8) == "Peak Saturation"
+    assert trend_radar.classify_opportunity_phase(0.9) == "Declining Return"
+
+    # API test: GET /api/trends
+    res = client.get("/api/trends")
+    assert res.status_code == 200
+    trends = res.json()
+    assert len(trends) >= 1
+
+    # API test: generate brief from first trend
+    first_id = trends[0]["id"]
+    b_res = client.post(f"/api/trends/{first_id}/brief")
+    assert b_res.status_code == 200
+    brief = b_res.json()
+    assert "idea_id" in brief
+    assert "title" in brief
+
+
+def test_brand_campaigns_niche_alignment_and_crm():
+    # 1. List brand campaigns
+    b_res = client.get("/api/brands/campaigns")
+    assert b_res.status_code == 200
+    campaigns = b_res.json()
+    assert len(campaigns) >= 1
+    first_camp = campaigns[0]
+    camp_id = first_camp["id"]
+
+    # 2. Tone Guard pitch generation
+    p_res = client.post(f"/api/brands/campaigns/{camp_id}/pitch")
+    assert p_res.status_code == 200
+    pitch_data = p_res.json()
+    assert "pitch_draft" in pitch_data
+    assert "tone_label" in pitch_data
+    assert pitch_data["friction_risk_score"] < 0.50  # Professional tone
+
+    # 3. CRM Transition to 'contracted'
+    u_res = client.put(f"/api/brands/campaigns/{camp_id}/status", json={"outreach_status": "contracted"})
+    assert u_res.status_code == 200
+    u_data = u_res.json()
+    assert u_data["client_id"] is not None
+    assert u_data["task_id"] is not None
+
+
+def test_pricing_engine_rate_floor_formulation():
+    from backend.services.pricing_engine import pricing_engine
+
+    rate_card = pricing_engine.generate_full_rate_card("Developer Tools")
+    assert "rates" in rate_card
+    rates = rate_card["rates"]
+    assert "dedicated_video" in rates
+    assert "integrated_segment" in rates
+    assert "short_form" in rates
+
+    # Rate floor must be >= production cost floor (EHR * hours)
+    for fmt, r in rates.items():
+        assert r["final_rate_floor"] >= r["production_cost_floor"]
+        assert r["final_rate_floor"] > 0
+
+    # Test API endpoint
+    p_res = client.get("/api/creator/pricing?niche=Developer%20Tools")
+    assert p_res.status_code == 200
+    assert "rates" in p_res.json()
+
+
+def test_media_kit_synthesis():
+    m_res = client.get("/api/creator/media-kit")
+    assert m_res.status_code == 200
+    mk = m_res.json()
+    assert "verified_metrics" in mk
+    assert "rate_card" in mk
+    assert "top_performing_content" in mk
+    assert mk["channel_title"] == "Luminia Sovereign Engineering"
+
+

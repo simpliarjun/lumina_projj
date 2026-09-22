@@ -25,6 +25,10 @@ class RoleUpdate(BaseModel):
     role: str = Field(..., pattern="^(admin|user)$")
 
 
+class MaintenanceToggle(BaseModel):
+    enabled: bool
+
+
 # ---------------------------------------------------------------------------
 # User Management
 # ---------------------------------------------------------------------------
@@ -77,9 +81,19 @@ def update_user_role(user_id: int, payload: RoleUpdate, admin: dict = Depends(re
     now = datetime.now(timezone.utc).isoformat()
     with get_db_context() as conn:
         cursor = conn.cursor()
-        cursor.execute("SELECT id FROM users WHERE id = ?", (user_id,))
-        if not cursor.fetchone():
+        cursor.execute("SELECT id, role FROM users WHERE id = ?", (user_id,))
+        target_user = cursor.fetchone()
+        if not target_user:
             raise HTTPException(status_code=404, detail="User not found.")
+
+        # Enforce exactly one primary admin invariant
+        if payload.role == "admin" and target_user["role"] != "admin":
+            cursor.execute("SELECT COUNT(*) as cnt FROM users WHERE role = 'admin' AND is_active = 1")
+            if cursor.fetchone()["cnt"] >= 1:
+                raise HTTPException(
+                    status_code=400,
+                    detail="Privilege elevation restricted: exactly one primary administrator account is permitted."
+                )
 
         cursor.execute("UPDATE users SET role = ?, updated_at = ? WHERE id = ?", (payload.role, now, user_id))
         log_security_event("role_change", admin["user_id"], None, {"target_user_id": user_id, "new_role": payload.role}, conn=conn)
@@ -173,3 +187,34 @@ def terminate_all_sessions(admin: dict = Depends(require_admin)):
 
     log_security_event("mass_session_revocation", admin["user_id"], None, {"revoked_count": revoked})
     return {"success": True, "revoked_sessions": revoked}
+
+
+# ---------------------------------------------------------------------------
+# System Maintenance Mode
+# ---------------------------------------------------------------------------
+
+@router.get("/maintenance")
+def get_maintenance_status(admin: dict = Depends(require_admin)):
+    """Check current system-wide maintenance mode status."""
+    with get_db_context() as conn:
+        cursor = conn.cursor()
+        cursor.execute("SELECT value FROM settings WHERE key = 'maintenance_mode'")
+        row = cursor.fetchone()
+        enabled = (row["value"].lower() == "true") if row else False
+        return {"maintenance_mode": enabled}
+
+
+@router.post("/maintenance")
+def set_maintenance_status(payload: MaintenanceToggle, admin: dict = Depends(require_admin)):
+    """Toggle system-wide maintenance mode."""
+    val_str = "true" if payload.enabled else "false"
+    with get_db_context() as conn:
+        cursor = conn.cursor()
+        cursor.execute("""
+            INSERT INTO settings (key, value) VALUES ('maintenance_mode', ?)
+            ON CONFLICT(key) DO UPDATE SET value = excluded.value
+        """, (val_str,))
+        action = "maintenance_enabled" if payload.enabled else "maintenance_disabled"
+        log_security_event(action, admin["user_id"], None, {"enabled": payload.enabled}, conn=conn)
+
+    return {"success": True, "maintenance_mode": payload.enabled}

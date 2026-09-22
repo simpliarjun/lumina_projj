@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useCallback, useRef } from 'react';
 import {
-  BarChart3, TrendingUp, Eye, MousePointerClick, DollarSign,
+  TrendingUp, Eye, MousePointerClick, DollarSign,
   Users, Upload, RefreshCw, FileText, ArrowUpRight, ArrowDownRight, X
 } from 'lucide-react';
 
@@ -120,6 +120,7 @@ export default function SocialAnalyticsView() {
   const [importType, setImportType] = useState('json');
   const [importPlatform, setImportPlatform] = useState('custom');
   const [loading, setLoading] = useState(true);
+  const [feedingMarketing, setFeedingMarketing] = useState(false);
 
   const fetchData = useCallback(async () => {
     try {
@@ -134,6 +135,27 @@ export default function SocialAnalyticsView() {
   }, [activePlatform]);
 
   useEffect(() => { fetchData(); }, [fetchData]);
+
+  const handleFeedMarketing = async () => {
+    setFeedingMarketing(true);
+    try {
+      const res = await fetch('/api/social/feed-marketing', {
+        method: 'POST',
+        credentials: 'include',
+      });
+      if (res.ok) {
+        const data = await res.json();
+        alert(`Marketing Hub Feed Synchronized!\nInjected ${data.metrics_injected} metrics.\n${data.recommendations?.length || 0} optimization strategies queued.`);
+      } else {
+        const err = await res.json();
+        alert(err.detail || 'Failed to feed marketing hub');
+      }
+    } catch (e) {
+      alert('Network error feeding marketing hub: ' + e.message);
+    } finally {
+      setFeedingMarketing(false);
+    }
+  };
 
   const handleImport = async () => {
     try {
@@ -190,7 +212,16 @@ export default function SocialAnalyticsView() {
           <div className="timeline-header-subtitle">ANALYTICS</div>
           <h1 className="timeline-header-title">Social Media</h1>
         </div>
-        <div style={{ display: 'flex', gap: 'var(--space-2)' }}>
+        <div style={{ display: 'flex', gap: 'var(--space-2)', flexWrap: 'wrap' }}>
+          <button
+            className="btn-primary"
+            onClick={handleFeedMarketing}
+            disabled={feedingMarketing}
+            style={{ display: 'flex', alignItems: 'center', gap: 'var(--space-2)' }}
+          >
+            {feedingMarketing ? <RefreshCw size={14} className="spin-animation" /> : <TrendingUp size={14} />}
+            Feed into Marketing Hub
+          </button>
           <button className="btn-secondary" onClick={() => setShowImport(!showImport)}>
             <Upload size={14} /> Import
           </button>
@@ -267,6 +298,69 @@ export default function SocialAnalyticsView() {
                 <div style={{ display: 'flex', gap: 'var(--space-3)', alignItems: 'center' }}>
                   <span className="tag-chip tag-blue">{(p.total_impressions || 0).toLocaleString()} impr</span>
                   <span className="tag-chip tag-green">{parseFloat(p.avg_engagement || 0).toFixed(1)}% eng</span>
+                </div>
+              </div>
+            ))}
+          </div>
+        </div>
+      )}
+
+      {/* Month-over-Month Growth */}
+      {analytics?.mom_growth && (
+        <div className="card" style={{ marginTop: 'var(--space-5)' }}>
+          <div className="card-header">
+            <div className="card-title">Month-over-Month Performance</div>
+            <span className="tag-chip tag-blue">MoM Trends</span>
+          </div>
+          <div className="inset-group" style={{ margin: 0, boxShadow: 'none' }}>
+            <div className="inset-row">
+              <span>Impressions Growth</span>
+              <span className={`tag-chip ${(analytics.mom_growth.impressions_pct || 0) >= 0 ? 'tag-green' : 'tag-red'}`}>
+                {(analytics.mom_growth.impressions_pct || 0) >= 0 ? '+' : ''}{analytics.mom_growth.impressions_pct}%
+              </span>
+            </div>
+            <div className="inset-row">
+              <span>Reach Growth</span>
+              <span className={`tag-chip ${(analytics.mom_growth.reach_pct || 0) >= 0 ? 'tag-green' : 'tag-red'}`}>
+                {(analytics.mom_growth.reach_pct || 0) >= 0 ? '+' : ''}{analytics.mom_growth.reach_pct}%
+              </span>
+            </div>
+            <div className="inset-row">
+              <span>Clicks Growth</span>
+              <span className={`tag-chip ${(analytics.mom_growth.clicks_pct || 0) >= 0 ? 'tag-green' : 'tag-red'}`}>
+                {(analytics.mom_growth.clicks_pct || 0) >= 0 ? '+' : ''}{analytics.mom_growth.clicks_pct}%
+              </span>
+            </div>
+            <div className="inset-row">
+              <span>Engagement Rate Delta</span>
+              <span className={`tag-chip ${(analytics.mom_growth.engagement_diff || 0) >= 0 ? 'tag-green' : 'tag-red'}`}>
+                {(analytics.mom_growth.engagement_diff || 0) >= 0 ? '+' : ''}{analytics.mom_growth.engagement_diff}%
+              </span>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Engagement Benchmarks */}
+      {analytics?.engagement_benchmark && Object.keys(analytics.engagement_benchmark).length > 0 && (
+        <div className="card" style={{ marginTop: 'var(--space-5)' }}>
+          <div className="card-header">
+            <div className="card-title">Platform Engagement Benchmarks</div>
+            <span className="tag-chip">Industry Baseline</span>
+          </div>
+          <div className="inset-group" style={{ margin: 0, boxShadow: 'none' }}>
+            {Object.entries(analytics.engagement_benchmark).map(([pName, bm]) => (
+              <div key={pName} className="inset-row">
+                <div style={{ display: 'flex', alignItems: 'center', gap: 'var(--space-3)' }}>
+                  <span className="admin-audit-dot" style={{ backgroundColor: platformColors[pName] || 'var(--label-secondary)' }} />
+                  <span style={{ fontWeight: 600, textTransform: 'capitalize' }}>{pName}</span>
+                  <span className="tag-chip">Target: {bm.benchmark_pct}%</span>
+                </div>
+                <div style={{ display: 'flex', gap: 'var(--space-2)', alignItems: 'center' }}>
+                  <span className="tag-chip tag-blue">Actual: {bm.actual_pct}%</span>
+                  <span className={`status-pill ${bm.status === 'Above benchmark' ? 'active' : 'locked'}`}>
+                    {bm.status}
+                  </span>
                 </div>
               </div>
             ))}

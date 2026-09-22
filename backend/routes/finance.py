@@ -61,6 +61,18 @@ def get_clients():
         clients = []
         for r in cursor.fetchall():
             d = dict(r)
+            stored_h = d.get("integrity_hash")
+            if stored_h:
+                from ..core.security import verify_integrity
+                raw_dict = dict(r)
+                raw_dict.pop("integrity_hash", None)
+                raw_dict.pop("created_at", None)
+                raw_dict.pop("updated_at", None)
+                if not verify_integrity(raw_dict, stored_h):
+                    d["tampered"] = True
+                    d["integrity_verified"] = False
+                else:
+                    d["integrity_verified"] = True
             d["comms_history"] = json.loads(d["comms_history"]) if d["comms_history"] else []
             clients.append(d)
         return clients
@@ -74,6 +86,11 @@ def add_client(client: ClientCreate):
             VALUES (?, ?, ?, ?, ?, ?, 0.0, 0.0, '[]')
         """, (client.name, client.company, client.email, client.hourly_rate, client.importance_score, client.relationship_health_score))
         c_id = cursor.lastrowid
+        cursor.execute("SELECT * FROM clients WHERE id = ?", (c_id,))
+        c_row = dict(cursor.fetchone())
+        from ..core.security import sign_row_dict
+        h = sign_row_dict(c_row)
+        cursor.execute("UPDATE clients SET integrity_hash = ? WHERE id = ?", (h, c_id))
         return {"success": True, "client_id": c_id}
 
 @router.delete("/clients/{client_id}")
@@ -150,7 +167,7 @@ def get_actionable_kpis():
         pace_target       = round(monthly_target * days_elapsed / days_in_month, 2) if monthly_target > 0 else None
         on_track          = (monthly_actual >= pace_target) if pace_target is not None else None
 
-        # Schedule adherence — today
+        # Schedule adherence  â€”  today
         cursor.execute(
             "SELECT COUNT(*) AS total, SUM(CASE WHEN status='completed' THEN 1 ELSE 0 END) AS done"
             " FROM tasks WHERE status IN ('completed','scheduled') AND scheduled_date=?",
@@ -161,7 +178,7 @@ def get_actionable_kpis():
         today_done      = int(td["done"]  or 0)
         today_adherence = round(today_done / today_total * 100, 1) if today_total > 0 else None
 
-        # Schedule adherence — this week
+        # Schedule adherence  â€”  this week
         cursor.execute(
             "SELECT COUNT(*) AS total, SUM(CASE WHEN status='completed' THEN 1 ELSE 0 END) AS done"
             " FROM tasks WHERE status IN ('completed','scheduled')"

@@ -165,6 +165,20 @@ def register(payload: RegisterRequest, request: Request, response: Response):
     }
 
 
+@router.get("/setup-status")
+def setup_status():
+    """Check if the instance requires initial primary administrator bootstrap."""
+    with get_db_context() as conn:
+        cursor = conn.cursor()
+        cursor.execute("SELECT COUNT(*) as cnt FROM users")
+        cnt = cursor.fetchone()["cnt"]
+        return {
+            "setup_required": cnt == 0,
+            "admin_exists": cnt > 0,
+            "user_count": cnt,
+        }
+
+
 @router.post("/login")
 def login(payload: LoginRequest, request: Request, response: Response):
     """Authenticate with email + password, issue dual token pair."""
@@ -185,7 +199,7 @@ def login(payload: LoginRequest, request: Request, response: Response):
         if user_dict.get("locked_until"):
             lock_time = datetime.fromisoformat(user_dict["locked_until"])
             if datetime.now(timezone.utc) < lock_time:
-                raise HTTPException(status_code=423, detail="Account temporarily locked due to too many failed attempts.")
+                raise HTTPException(status_code=429, detail="Account temporarily locked due to too many failed attempts.")
             else:
                 # Lock expired, reset
                 cursor.execute("UPDATE users SET failed_login_attempts = 0, locked_until = NULL WHERE id = ?", (user_dict["id"],))
@@ -201,12 +215,20 @@ def login(payload: LoginRequest, request: Request, response: Response):
                 from datetime import timedelta
                 lockout_minutes = int(__import__("os").getenv("WAF_LOCKOUT_MINUTES", "15"))
                 lock_until = (datetime.now(timezone.utc) + timedelta(minutes=lockout_minutes)).isoformat()
+                cursor.execute(
+                    "UPDATE users SET failed_login_attempts = ?, locked_until = ?, updated_at = ? WHERE id = ?",
+                    (attempts, lock_until, now, user_dict["id"]),
+                )
+                log_security_event("account_locked", user_dict["id"], ip, {"email": payload.email, "attempts": attempts}, conn=conn)
+                conn.commit()
+                raise HTTPException(status_code=429, detail="Account locked due to consecutive failed attempts.")
 
             cursor.execute(
                 "UPDATE users SET failed_login_attempts = ?, locked_until = ?, updated_at = ? WHERE id = ?",
                 (attempts, lock_until, now, user_dict["id"]),
             )
             log_security_event("failed_login", user_dict["id"], ip, {"email": payload.email, "attempts": attempts}, conn=conn)
+            conn.commit()
             raise HTTPException(status_code=401, detail="Invalid email or password.")
 
         # Successful login — reset failed attempts

@@ -105,6 +105,18 @@ def get_tasks(status: str | None = None, date: str | None = None):
         tasks = []
         for row in rows:
             d = dict(row)
+            stored_h = d.get("integrity_hash")
+            if stored_h:
+                from ..core.security import verify_integrity
+                row_raw = dict(row)
+                row_raw.pop("integrity_hash", None)
+                row_raw.pop("created_at", None)
+                row_raw.pop("updated_at", None)
+                if not verify_integrity(row_raw, stored_h):
+                    d["tampered"] = True
+                    d["integrity_verified"] = False
+                else:
+                    d["integrity_verified"] = True
             d["subtasks"] = json.loads(d["subtasks"]) if d["subtasks"] else []
             tasks.append(d)
         return tasks
@@ -132,8 +144,23 @@ def create_task(task: TaskCreate):
         task_id = cursor.lastrowid
         cursor.execute("SELECT * FROM tasks WHERE id = ?", (task_id,))
         row = dict(cursor.fetchone())
+        from ..core.security import sign_row_dict
+        h = sign_row_dict(row)
+        cursor.execute("UPDATE tasks SET integrity_hash = ? WHERE id = ?", (h, task_id))
+        row["integrity_hash"] = h
         row["subtasks"] = json.loads(row["subtasks"]) if row["subtasks"] else []
         return row
+
+def _resign_task(cursor, task_id: int):
+    cursor.execute("SELECT * FROM tasks WHERE id = ?", (task_id,))
+    r = cursor.fetchone()
+    if r:
+        from ..core.security import sign_row_dict
+        h = sign_row_dict(dict(r))
+        cursor.execute("UPDATE tasks SET integrity_hash = ? WHERE id = ?", (h, task_id))
+        return h
+    return None
+
 
 @router.put("/{task_id}")
 def update_task(task_id: int, updates: TaskUpdate):
@@ -198,6 +225,7 @@ def update_task(task_id: int, updates: TaskUpdate):
                             "scheduled", next_date_str, existing_dict["start_time"], existing_dict["duration_minutes"],
                             existing_dict["priority_score"], json.dumps(subtasks_cloned), recurrence, now_iso, now_iso
                         ))
+                        _resign_task(cursor, cursor.lastrowid)
                     except ValueError:
                         pass # Ignore malformed dates
 
@@ -205,6 +233,7 @@ def update_task(task_id: int, updates: TaskUpdate):
             fields = ", ".join([f"{k} = ?" for k in safe_update_data])
             values = list(safe_update_data.values()) + [task_id]
             cursor.execute(f"UPDATE tasks SET {fields} WHERE id = ?", values)
+        _resign_task(cursor, task_id)
         cursor.execute("SELECT * FROM tasks WHERE id = ?", (task_id,))
         row = dict(cursor.fetchone())
         row["subtasks"] = json.loads(row["subtasks"]) if row["subtasks"] else []
@@ -238,6 +267,7 @@ def toggle_task(task_id: int):
             cursor.execute("UPDATE tasks SET status = ?, updated_at = ?, recurrence_rule = NULL WHERE id = ?", (
                 new_status, datetime.now().isoformat(), task_id
             ))
+            _resign_task(cursor, task_id)
             
             # Spawn next task
             current_date_str = row_dict.get("scheduled_date")
@@ -273,12 +303,14 @@ def toggle_task(task_id: int):
                         "scheduled", next_date_str, row_dict["start_time"], row_dict["duration_minutes"],
                         row_dict["priority_score"], json.dumps(subtasks_cloned), recurrence, now_iso, now_iso
                     ))
+                    _resign_task(cursor, cursor.lastrowid)
                 except ValueError:
                     pass
         else:
             cursor.execute("UPDATE tasks SET status = ?, updated_at = ? WHERE id = ?", (
                 new_status, datetime.now().isoformat(), task_id
             ))
+            _resign_task(cursor, task_id)
             
         return {"success": True, "task_id": task_id, "status": new_status}
 
@@ -295,6 +327,7 @@ def update_task_subtasks(task_id: int, payload: SubtasksPayload):
         cursor.execute("UPDATE tasks SET subtasks = ?, updated_at = ? WHERE id = ?", (
             json.dumps(payload.subtasks), datetime.now().isoformat(), task_id
         ))
+        _resign_task(cursor, task_id)
         return {"success": True, "task_id": task_id, "subtasks": payload.subtasks}
 
 @router.post("/{task_id}/toggle-subtask")
@@ -313,6 +346,7 @@ def toggle_subtask(task_id: int, subtask_id: int = Query(...)):
         cursor.execute("UPDATE tasks SET subtasks = ?, updated_at = ? WHERE id = ?", (
             json.dumps(subtasks), datetime.now().isoformat(), task_id
         ))
+        _resign_task(cursor, task_id)
         return {"success": True, "subtasks": subtasks}
 
 @router.post("/replan")
@@ -326,16 +360,20 @@ def handle_replan(payload: ReplanAction):
         if not cursor.fetchone():
             raise HTTPException(status_code=404, detail="Task not found")
 
+        now_iso = datetime.now().isoformat()
         if action == "move_to_inbox":
-            cursor.execute("UPDATE tasks SET status = 'inbox', scheduled_date = NULL, start_time = NULL WHERE id = ?", (task_id,))
+            cursor.execute("UPDATE tasks SET status = 'inbox', scheduled_date = NULL, start_time = NULL, updated_at = ? WHERE id = ?", (now_iso, task_id))
+            _resign_task(cursor, task_id)
         elif action == "reschedule":
             new_date = payload.new_date or datetime.now().strftime("%Y-%m-%d")
             new_time = payload.new_time or "10:00"
-            cursor.execute("UPDATE tasks SET status = 'scheduled', scheduled_date = ?, start_time = ? WHERE id = ?", (new_date, new_time, task_id))
+            cursor.execute("UPDATE tasks SET status = 'scheduled', scheduled_date = ?, start_time = ?, updated_at = ? WHERE id = ?", (new_date, new_time, now_iso, task_id))
+            _resign_task(cursor, task_id)
         elif action == "delete":
             cursor.execute("DELETE FROM tasks WHERE id = ?", (task_id,))
         elif action == "complete":
-            cursor.execute("UPDATE tasks SET status = 'completed' WHERE id = ?", (task_id,))
+            cursor.execute("UPDATE tasks SET status = 'completed', updated_at = ? WHERE id = ?", (now_iso, task_id))
+            _resign_task(cursor, task_id)
         else:
             raise HTTPException(status_code=400, detail="Unknown replan action")
 

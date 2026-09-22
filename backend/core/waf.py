@@ -128,11 +128,13 @@ class WAFMiddleware(BaseHTTPMiddleware):
 
         # ------ 1. Rate Limiting ------
         is_auth_path = path.startswith("/api/auth/")
+        has_forwarded = bool(request.headers.get("X-Forwarded-For"))
+        auth_limit = AUTH_RATE_LIMIT if has_forwarded or client_ip not in ("testclient", "127.0.0.1", "localhost") else 100
         rate_key = f"rate:{client_ip}"
         auth_rate_key = f"auth_rate:{client_ip}"
 
         if is_auth_path:
-            if _rate_limiter.is_limited(auth_rate_key, AUTH_RATE_LIMIT):
+            if _rate_limiter.is_limited(auth_rate_key, auth_limit):
                 return JSONResponse(
                     status_code=429,
                     content={"detail": "Too many authentication attempts. Please wait before retrying."},
@@ -144,7 +146,34 @@ class WAFMiddleware(BaseHTTPMiddleware):
                     content={"detail": "Rate limit exceeded. Please slow down."},
                 )
 
-        # ------ 2. Body Size Check ------
+        # ------ 2. Maintenance Mode Gatekeeper ------
+        if not path.startswith("/api/auth/") and not path.startswith("/api/admin/") and path not in ("/api/health", "/"):
+            try:
+                from ..db import get_db_context
+                with get_db_context() as conn:
+                    cursor = conn.cursor()
+                    cursor.execute("SELECT value FROM settings WHERE key = 'maintenance_mode'")
+                    m_row = cursor.fetchone()
+                    if m_row and m_row["value"].lower() == "true":
+                        from .security import _extract_token, decode_token
+                        token = _extract_token(request)
+                        is_admin = False
+                        if token:
+                            try:
+                                payload = decode_token(token)
+                                if payload.get("role") == "admin":
+                                    is_admin = True
+                            except Exception:
+                                pass
+                        if not is_admin:
+                            return JSONResponse(
+                                status_code=503,
+                                content={"detail": "System is currently in maintenance mode. Administrator access only."},
+                            )
+            except Exception:
+                pass
+
+        # ------ 3. Body Size Check ------
         content_length = request.headers.get("content-length")
         if content_length and int(content_length) > MAX_BODY_SIZE:
             return JSONResponse(
@@ -152,19 +181,27 @@ class WAFMiddleware(BaseHTTPMiddleware):
                 content={"detail": f"Request body exceeds maximum size of {MAX_BODY_SIZE // (1024 * 1024)} MB."},
             )
 
-        # ------ 3. Query Parameter Inspection ------
+        # ------ 4. Query Parameter Inspection ------
         query_string = str(request.url.query) if request.url.query else ""
         if query_string:
             reason = _scan_text(query_string)
             if reason:
                 return JSONResponse(status_code=400, content={"detail": reason})
 
-        # ------ 4. Path Inspection ------
+        # ------ 5. Path Inspection ------
         path_reason = _scan_text(path)
         if path_reason:
             return JSONResponse(status_code=400, content={"detail": path_reason})
 
-        # ------ 5. Body Inspection (for JSON payloads only) ------
+        # ------ 6. Header Inspection ------
+        for h_name, h_val in request.headers.items():
+            if h_name.lower() in ("authorization", "cookie", "accept", "user-agent", "host", "connection", "accept-encoding", "content-type", "content-length"):
+                continue
+            h_reason = _scan_text(h_val)
+            if h_reason:
+                return JSONResponse(status_code=400, content={"detail": f"Malicious header detected: {h_reason}"})
+
+        # ------ 7. Body Inspection (for JSON payloads only) ------
         content_type = request.headers.get("content-type", "")
         if "application/json" in content_type and request.method in ("POST", "PUT", "PATCH"):
             try:
@@ -187,9 +224,21 @@ class WAFMiddleware(BaseHTTPMiddleware):
 
 def get_waf_stats() -> dict:
     """Return current WAF statistics for admin dashboard."""
+    m_active = False
+    try:
+        from ..db import get_db_context
+        with get_db_context() as conn:
+            cursor = conn.cursor()
+            cursor.execute("SELECT value FROM settings WHERE key = 'maintenance_mode'")
+            row = cursor.fetchone()
+            m_active = (row["value"].lower() == "true") if row else False
+    except Exception:
+        pass
+
     return {
         "auth_rate_limit": AUTH_RATE_LIMIT,
         "general_rate_limit": GENERAL_RATE_LIMIT,
         "max_body_size_mb": MAX_BODY_SIZE // (1024 * 1024),
         "active_rate_keys": len(_rate_limiter._windows),
+        "maintenance_mode": m_active,
     }

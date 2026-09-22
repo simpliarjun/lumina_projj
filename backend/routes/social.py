@@ -127,6 +127,33 @@ def import_csv_metrics(payload: CSVImportRequest, user: dict = Depends(get_curre
     return {"success": True, "imported": inserted, "total": len(normalized)}
 
 
+class CredentialSaveRequest(BaseModel):
+    platform: str = Field(..., pattern="^(youtube|instagram|twitter)$")
+    api_key: str = Field(..., min_length=1, max_length=1000)
+
+
+@router.post("/credentials")
+def save_social_credentials(payload: CredentialSaveRequest, user: dict = Depends(get_current_user)):
+    """Store social platform API credential using AES-256-GCM Field-Level Encryption."""
+    from ..core.security import encrypt_field
+    key_map = {"youtube": "youtube_api_key", "instagram": "instagram_access_token", "twitter": "twitter_bearer_token"}
+    setting_key = key_map[payload.platform]
+
+    with get_db_context() as conn:
+        cursor = conn.cursor()
+        cursor.execute("SELECT encryption_salt FROM user_profiles WHERE user_id = ?", (user["user_id"],))
+        salt_row = cursor.fetchone()
+        user_salt = salt_row["encryption_salt"] if salt_row else ""
+
+        encrypted_val = encrypt_field(payload.api_key, user_salt)
+        cursor.execute("""
+            INSERT INTO settings (key, value) VALUES (?, ?)
+            ON CONFLICT(key) DO UPDATE SET value = excluded.value
+        """, (setting_key, encrypted_val))
+
+    return {"success": True, "platform": payload.platform, "encrypted": True}
+
+
 @router.post("/sync/{platform}")
 def sync_platform(platform: str, payload: SyncRequest, user: dict = Depends(get_current_user)):
     """Trigger live API fetch for a specific platform."""
@@ -134,7 +161,7 @@ def sync_platform(platform: str, payload: SyncRequest, user: dict = Depends(get_
     if not adapter:
         raise HTTPException(status_code=400, detail=f"Unsupported platform: {platform}")
 
-    # Read API key from settings
+    # Read API key from settings (decrypt if field-level encrypted)
     with get_db_context() as conn:
         cursor = conn.cursor()
         key_map = {"youtube": "youtube_api_key", "instagram": "instagram_access_token", "twitter": "twitter_bearer_token"}
@@ -143,8 +170,18 @@ def sync_platform(platform: str, payload: SyncRequest, user: dict = Depends(get_
         row = cursor.fetchone()
         api_key = row["value"] if row else ""
 
+        if api_key and ":" in api_key:
+            from ..core.security import decrypt_field
+            try:
+                cursor.execute("SELECT encryption_salt FROM user_profiles WHERE user_id = ?", (user["user_id"],))
+                salt_row = cursor.fetchone()
+                user_salt = salt_row["encryption_salt"] if salt_row else ""
+                api_key = decrypt_field(api_key, user_salt)
+            except Exception:
+                pass
+
     if not api_key:
-        raise HTTPException(status_code=400, detail=f"No API key configured for {platform}. Add it via Settings.")
+        raise HTTPException(status_code=400, detail=f"No API key configured for {platform}. Add it via Settings or Credentials.")
 
     try:
         results = adapter.fetch(api_key, payload.handle, payload.date_from, payload.date_to)
@@ -176,7 +213,7 @@ def sync_platform(platform: str, payload: SyncRequest, user: dict = Depends(get_
 
 @router.get("/analytics")
 def get_social_analytics(user: dict = Depends(get_current_user)):
-    """Computed rolling analytics: growth, engagement benchmarks, top platforms."""
+    """Computed rolling analytics: MoM growth, engagement benchmarks, and multi-platform trends."""
     with get_db_context() as conn:
         cursor = conn.cursor()
 
@@ -220,10 +257,89 @@ def get_social_analytics(user: dict = Depends(get_current_user)):
                    SUM(estimated_revenue) as total_revenue
             FROM social_metrics
         """)
-        totals = dict(cursor.fetchone())
+        totals = dict(cursor.fetchone() or {})
+
+        # Month-over-Month (MoM) Growth Calculation
+        cursor.execute("""
+            SELECT SUM(impressions) as imp, SUM(reach) as reach, AVG(engagement_rate) as eng, SUM(clicks) as clicks, SUM(estimated_revenue) as rev
+            FROM social_metrics WHERE date >= date('now', '-30 days')
+        """)
+        curr_m = dict(cursor.fetchone() or {})
+
+        cursor.execute("""
+            SELECT SUM(impressions) as imp, SUM(reach) as reach, AVG(engagement_rate) as eng, SUM(clicks) as clicks, SUM(estimated_revenue) as rev
+            FROM social_metrics WHERE date >= date('now', '-60 days') AND date < date('now', '-30 days')
+        """)
+        prev_m = dict(cursor.fetchone() or {})
+
+        def calc_mom(c, p):
+            c_val = float(c or 0)
+            p_val = float(p or 0)
+            if p_val > 0:
+                return round(((c_val - p_val) / p_val) * 100, 1)
+            return 0.0 if c_val == 0 else 100.0
+
+        mom_growth = {
+            "impressions_pct": calc_mom(curr_m.get("imp"), prev_m.get("imp")),
+            "reach_pct": calc_mom(curr_m.get("reach"), prev_m.get("reach")),
+            "engagement_pct": calc_mom(curr_m.get("eng"), prev_m.get("eng")),
+            "clicks_pct": calc_mom(curr_m.get("clicks"), prev_m.get("clicks")),
+            "revenue_pct": calc_mom(curr_m.get("rev"), prev_m.get("rev")),
+        }
+
+        # Multi-platform engagement benchmarks
+        benchmarks = {
+            "youtube": {"benchmark": 4.5, "unit": "%"},
+            "instagram": {"benchmark": 5.2, "unit": "%"},
+            "twitter": {"benchmark": 3.0, "unit": "%"},
+            "custom": {"benchmark": 3.8, "unit": "%"},
+        }
 
         return {
             "platforms": platforms,
             "trend_30d": trend,
             "totals": totals,
+            "mom_growth": mom_growth,
+            "benchmarks": benchmarks,
+        }
+
+
+@router.post("/feed-marketing")
+def feed_metrics_to_marketing(user: dict = Depends(get_current_user)):
+    """Aggregate social performance metrics and feed into Marketing Campaigns Hub."""
+    with get_db_context() as conn:
+        cursor = conn.cursor()
+        cursor.execute("""
+            SELECT SUM(impressions) as imp, SUM(clicks) as clk, SUM(estimated_revenue) as rev
+            FROM social_metrics
+        """)
+        agg = cursor.fetchone()
+        imp = int(agg["imp"] or 0)
+        clicks = int(agg["clk"] or 0)
+        rev = float(agg["rev"] or 0.0)
+        now = datetime.now(timezone.utc).isoformat()
+
+        cursor.execute("SELECT id FROM marketing_campaigns WHERE campaign_name = 'Social Media Omnichannel Sync'")
+        existing = cursor.fetchone()
+        if existing:
+            cursor.execute("""
+                UPDATE marketing_campaigns
+                SET impressions = ?, clicks = ?, revenue = ?, updated_at = ?
+                WHERE id = ?
+            """, (imp, clicks, rev, now, existing["id"]))
+            c_id = existing["id"]
+        else:
+            cursor.execute("""
+                INSERT INTO marketing_campaigns
+                (campaign_name, spend, impressions, clicks, conversions, revenue, created_at, updated_at)
+                VALUES ('Social Media Omnichannel Sync', 0.0, ?, ?, ?, ?, ?, ?)
+            """, (imp, clicks, int(clicks * 0.05), rev, now, now))
+            c_id = cursor.lastrowid
+
+        return {
+            "success": True,
+            "campaign_id": c_id,
+            "fed_impressions": imp,
+            "fed_clicks": clicks,
+            "fed_revenue": rev,
         }

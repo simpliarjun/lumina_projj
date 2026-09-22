@@ -13,7 +13,10 @@ import {
   UserCog,
   Settings,
   Plus,
-  LogOut
+  LogOut,
+  Video,
+  Flame,
+  Briefcase
 } from 'lucide-react';
 import { useAuth } from '../contexts/AuthContext';
 
@@ -28,6 +31,9 @@ export default function Dock({ onOpenAddModal, inboxCount }) {
   const navItems = [
     { id: 'inbox', label: 'Inbox', icon: Inbox, badge: inboxCount > 0 ? inboxCount : null },
     { id: 'timeline', label: 'Timeline', icon: Clock },
+    { id: 'studio', label: 'Studio', icon: Video },
+    { id: 'trends', label: 'Radar', icon: Flame },
+    { id: 'brands', label: 'Brands', icon: Briefcase },
     { id: 'ai', label: 'AI Suite', icon: Sparkles },
     { id: 'health', label: 'Health', icon: HeartPulse },
     { id: 'replan', label: 'Replan', icon: RotateCw },

@@ -193,6 +193,28 @@ class BurnoutEngine:
             })
         return curve
 
+    def assess_capacity(self) -> dict[str, Any]:
+        """Fetches telemetry from DB and computes full capacity attribution."""
+        from ..db import get_db_context
+        with get_db_context() as conn:
+            cursor = conn.cursor()
+            cursor.execute("""
+                SELECT active_session_hours, context_switch_frequency, post_22_session_incidence,
+                       weekend_work, consecutive_high_load_days, keystroke_velocity_percentile
+                FROM telemetry_logs
+                ORDER BY date DESC
+                LIMIT 14
+            """)
+            rows = cursor.fetchall()
+            if len(rows) < 14:
+                data = [list(r) for r in rows]
+                while len(data) < 14:
+                    data.append([7.0, 18.0, 0.5, 0, 1, 65.0])
+            else:
+                data = [list(r) for r in rows]
+            telemetry_matrix = np.array(data[::-1], dtype=np.float32)
+            return self.compute_shap_attributions(telemetry_matrix)
+
     @staticmethod
     def capacity_load_label(warning_level: str) -> str:
         """Map internal warning_level strings to user-facing Capacity Load labels."""

@@ -23,6 +23,9 @@ from .routes import (
     socratic,
     tasks,
     tone,
+    creator,
+    trends,
+    brand_radar,
 )
 
 
@@ -110,6 +113,11 @@ app.include_router(marketing.router)
 # New capability routes
 app.include_router(social.router)
 app.include_router(privacy.router)
+
+# Creator Suite routes
+app.include_router(creator.router)
+app.include_router(trends.router)
+app.include_router(brand_radar.router)
 
 import asyncio
 

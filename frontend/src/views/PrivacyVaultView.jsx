@@ -1,9 +1,8 @@
 import React, { useState, useEffect, useCallback } from 'react';
 import {
-  Shield, ShieldCheck, ShieldAlert, Key, Lock, RefreshCw,
-  Download, Trash2, AlertTriangle, CheckCircle2, Database,
-  EyeOff, FileCheck, Activity, HardDrive, Cpu, ExternalLink,
-  ChevronRight, AlertOctagon, Info
+  ShieldCheck, ShieldAlert, Key, RefreshCw,
+  Download, Trash2, AlertTriangle, CheckCircle2,
+  AlertOctagon, Info
 } from 'lucide-react';
 import { useAuth } from '../contexts/AuthContext';
 
@@ -86,7 +85,7 @@ function CryptographicDial({ value, max = 100, label, sublabel, color = 'var(--a
 }
 
 export default function PrivacyVaultView() {
-  const { user, isAdmin } = useAuth();
+  const { isAdmin } = useAuth();
   const [loading, setLoading] = useState(true);
   const [privacyStatus, setPrivacyStatus] = useState(null);
   const [integrityResults, setIntegrityResults] = useState(null);
@@ -224,13 +223,20 @@ export default function PrivacyVaultView() {
 
   // Derived metrics for dials
   const epsilon = privacyStatus?.differential_privacy?.epsilon ?? 1.0;
-  // Let 0-2 be normal range, dial max 3.0
-  const dpPct = Math.min((epsilon / 2.0) * 100, 100);
 
   const tables = privacyStatus?.integrity || {};
   const totalRecords = Object.values(tables).reduce((acc, t) => acc + (t.total || 0), 0);
   const totalVerified = Object.values(tables).reduce((acc, t) => acc + (t.verified || 0), 0);
   const overallCoverage = totalRecords > 0 ? (totalVerified / totalRecords) * 100 : 100;
+
+  if (loading) {
+    return (
+      <div className="view-container" style={{ padding: '32px 40px', maxWidth: '1440px', margin: '0 auto' }}>
+        <div className="skeleton skeleton-card" style={{ height: 120, marginBottom: 24 }} />
+        <div className="skeleton skeleton-card" style={{ height: 320 }} />
+      </div>
+    );
+  }
 
   return (
     <div className="view-container" style={{ padding: '32px 40px', maxWidth: '1440px', margin: '0 auto' }}>

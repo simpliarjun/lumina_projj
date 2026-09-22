@@ -13,6 +13,9 @@ import MarketingView from './views/MarketingView';
 import SocialAnalyticsView from './views/SocialAnalyticsView';
 import PrivacyVaultView from './views/PrivacyVaultView';
 import AdminView from './views/AdminView';
+import CreatorStudioView from './views/CreatorStudioView';
+import TrendRadarView from './views/TrendRadarView';
+import BrandRadarView from './views/BrandRadarView';
 import TaskModal from './components/TaskModal';
 import SubtasksModal from './components/SubtasksModal';
 import AuthModal from './components/AuthModal';
@@ -423,6 +426,18 @@ export default function App() {
 
           <Route path="/social" element={
             <SocialAnalyticsView />
+          } />
+
+          <Route path="/studio" element={
+            <CreatorStudioView />
+          } />
+
+          <Route path="/trends" element={
+            <TrendRadarView />
+          } />
+
+          <Route path="/brands" element={
+            <BrandRadarView />
           } />
 
           <Route path="/privacy" element={

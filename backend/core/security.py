@@ -201,6 +201,15 @@ def verify_integrity(canonical_dict: dict, stored_hash: str) -> bool:
     return hmac.compare_digest(expected, stored_hash)
 
 
+def sign_row_dict(row: dict) -> str:
+    """Compute HMAC-SHA256 for a database row, excluding non-deterministic transient fields."""
+    canonical = {
+        k: v for k, v in row.items()
+        if k not in ("integrity_hash", "created_at", "updated_at")
+    }
+    return compute_integrity_hash(canonical)
+
+
 # ---------------------------------------------------------------------------
 # Hash-Chained Security Audit Logger
 # ---------------------------------------------------------------------------
