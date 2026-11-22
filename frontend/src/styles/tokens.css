@@ -43,9 +43,9 @@
   --radius-pill: 9999px;
 
   /* Apple Semantic Accents */
-  --apple-blue: #0071E3;
-  --apple-blue-hover: #0077ED;
-  --apple-blue-subtle: rgba(0, 113, 227, 0.1);
+  --apple-blue: #0066CC;
+  --apple-blue-hover: #0055B3;
+  --apple-blue-subtle: rgba(0, 102, 204, 0.1);
   --apple-green: #34C759;
   --apple-green-subtle: rgba(52, 199, 89, 0.12);
   --apple-red: #FF3B30;
@@ -106,6 +106,11 @@
 }
 
 [data-theme="dark"] {
+  --apple-blue: #409CFF;
+  --apple-blue-hover: #5CAEFF;
+  --apple-blue-subtle: rgba(64, 156, 255, 0.14);
+  --accent-primary: #409CFF;
+
   --system-bg: #000000;
   --system-grouped-bg: #000000;
   --system-card-bg: #1C1C1E;
@@ -117,8 +122,8 @@
   --system-fill-tertiary: rgba(120, 120, 128, 0.40);
 
   --label-primary: #FFFFFF;
-  --label-secondary: #98989D;
-  --label-tertiary: #A1A1A6;
+  --label-secondary: #A1A1A6;
+  --label-tertiary: #B0B0B5;
   --label-quaternary: #48484A;
 
   --separator: rgba(84, 84, 88, 0.36);

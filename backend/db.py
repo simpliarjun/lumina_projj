@@ -6,13 +6,21 @@ from datetime import datetime, timedelta
 
 
 def get_db_path():
-    return os.getenv("LUMINIA_DB_PATH", os.path.join(os.path.dirname(__file__), "luminia.db"))
+    # Priority: LUMINA_DB_PATH env -> LUMINIA_DB_PATH env -> config.settings.db_path
+    from .core.config import settings
+    path = os.getenv("LUMINA_DB_PATH") or os.getenv("LUMINIA_DB_PATH") or settings.db_path
+    abs_path = os.path.abspath(path)
+    parent_dir = os.path.dirname(abs_path)
+    if parent_dir:
+        os.makedirs(parent_dir, exist_ok=True)
+    return abs_path
 
 def get_db():
     conn = sqlite3.connect(get_db_path(), timeout=15.0)
     conn.row_factory = sqlite3.Row
     conn.execute("PRAGMA foreign_keys = ON;")
     conn.execute("PRAGMA journal_mode = WAL;")
+    conn.execute("PRAGMA busy_timeout = 5000;")
     conn.execute("PRAGMA synchronous = NORMAL;")
     return conn
 

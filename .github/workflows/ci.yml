@@ -65,6 +65,10 @@ jobs:
         working-directory: ./frontend
         run: npm install
 
+      - name: Run Unit Tests (Vitest)
+        working-directory: ./frontend
+        run: npm test
+
       - name: Run Code Linter (Oxlint)
         working-directory: ./frontend
         run: npm run lint

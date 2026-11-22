@@ -99,7 +99,7 @@
   }
 
   .timeline-day-name {
-    font-size: var(--text-micro);
+    font-size: var(--text-caption-2);
   }
 
   .metric-ring-grid {

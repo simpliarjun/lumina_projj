@@ -58,14 +58,14 @@ export default function AuthModal() {
     <div className="auth-overlay">
       <FocusTrap>
         <div className="auth-container">
-          {/* Decorative header */}
+          {/* Brand header */}
           <div className="auth-header">
-            <div className="auth-logo-ring">
-              <Shield size={32} strokeWidth={1.8} />
+            <div className="auth-brand-row">
+              <Shield size={26} strokeWidth={2.2} className="auth-brand-icon" />
+              <h1 className="auth-title">
+                {isSetup ? 'Initial Setup' : 'Luminia'}
+              </h1>
             </div>
-            <h1 className="auth-title">
-              {isSetup ? 'Initial Setup' : 'Luminia'}
-            </h1>
             {isSetup && (
               <div className="auth-setup-banner">
                 <Shield size={14} />

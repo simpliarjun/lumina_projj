@@ -11,9 +11,14 @@ except ImportError:
             # Read from environment variables if not passed
             init_kwargs = {}
             for field_name in self.__class__.model_fields.keys():
-                env_key = f"LUMINIA_{field_name.upper()}"
-                if env_key in os.environ:
-                    init_kwargs[field_name] = os.environ[env_key]
+                env_key_1 = f"LUMINA_{field_name.upper()}"
+                env_key_2 = f"LUMINIA_{field_name.upper()}"
+                if env_key_1 in os.environ:
+                    init_kwargs[field_name] = os.environ[env_key_1]
+                elif env_key_2 in os.environ:
+                    init_kwargs[field_name] = os.environ[env_key_2]
+                elif field_name == "jwt_secret" and "JWT_SECRET" in os.environ:
+                    init_kwargs[field_name] = os.environ["JWT_SECRET"]
                 elif field_name in kwargs:
                     init_kwargs[field_name] = kwargs[field_name]
             super().__init__(**init_kwargs)
