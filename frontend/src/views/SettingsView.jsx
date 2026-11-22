@@ -295,7 +295,7 @@ export default function SettingsView({ settings, theme, onToggleTheme, onUpdateS
                     body: JSON.stringify(payload)
                   });
                   window.location.reload();
-                } catch (err) {
+                } catch {
                   alert("Failed to parse or import backup file.");
                 }
               }}

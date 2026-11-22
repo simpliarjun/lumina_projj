@@ -2,7 +2,7 @@ const CACHE_NAME = 'luminia-os-cache-v1';
 const STATIC_ASSETS = [
   '/',
   '/index.html',
-  '/favicon.ico',
+  '/favicon.svg',
   '/manifest.json'
 ];
 

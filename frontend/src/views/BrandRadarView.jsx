@@ -1,7 +1,6 @@
 import React, { useState, useEffect, useCallback } from 'react';
 import {
-  Briefcase, DollarSign, Shield, CheckCircle2,
-  FileText, ArrowRight, ExternalLink, Send, Sparkles,
+  CheckCircle2, Send, Sparkles,
   Award, X
 } from 'lucide-react';
 
@@ -280,7 +279,7 @@ export default function BrandRadarView() {
 
             <div style={{
               background: 'var(--system-fill)', padding: '12px 16px', borderRadius: 'var(--radius-sm)',
-              borderLeft: '4px solid var(--apple-blue)', marginBottom: 16, fontSize: 'var(--text-footnote)'
+              border: '1px solid var(--separator)', marginBottom: 16, fontSize: 'var(--text-footnote)'
             }}>
               <strong>Boundary Coaching: </strong>
               <span style={{ color: 'var(--label-secondary)' }}>{pitchData.boundary_coaching}</span>

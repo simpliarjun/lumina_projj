@@ -1,0 +1,38 @@
+# Git & repository metadata
+.git/
+.gitignore
+.gitattributes
+.github/
+
+# Development virtual environments & caches
+.venv/
+venv/
+__pycache__/
+*.pyc
+*.pyo
+*.pyd
+.pytest_cache/
+.coverage
+htmlcov/
+
+# Node & frontend artifacts
+frontend/node_modules/
+frontend/dist/
+frontend/.vite/
+node_modules/
+dist/
+
+# Local database and state
+*.db
+*.db-journal
+*.db-wal
+*.db-shm
+backend/*.db
+
+# IDE and OS files
+.idea/
+.vscode/
+.DS_Store
+Thumbs.db
+*.log
+docs/

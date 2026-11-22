@@ -69,7 +69,7 @@ export default function TimelineView({
   };
 
   const matchingDateTasks = currentDayObj ? tasks.filter(t => t.status !== 'inbox' && t.scheduled_date === currentDayObj.fullDate) : [];
-  const scheduledTasks = matchingDateTasks.length > 0 ? matchingDateTasks : tasks.filter(t => t.status !== 'inbox');
+  const scheduledTasks = matchingDateTasks;
 
   const monthNames = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
   const formattedHeaderDate = currentDayObj

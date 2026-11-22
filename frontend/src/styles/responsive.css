@@ -1,0 +1,117 @@
+/* -----------------------------------------------------------------------------
+ * Lumina Sovereign OS — Responsive Media Queries
+ * Mobile Viewports (390x844 & below), Tablets & Desktop breakpoints
+ * ----------------------------------------------------------------------------- */
+
+/* Tablet & Mobile (<= 768px) */
+@media (max-width: 768px) {
+  .view-content {
+    padding: var(--space-4) var(--space-3) 140px var(--space-3);
+  }
+
+  .app-header {
+    padding: var(--space-3) var(--space-4);
+  }
+
+  .header-brand h1 {
+    font-size: var(--text-body);
+  }
+
+  /* Floating Dock transforms to horizontally scrollable dock on mobile */
+  .bottom-dock {
+    width: calc(100vw - 20px);
+    max-width: calc(100vw - 20px);
+    bottom: var(--space-3);
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+    scrollbar-width: none;
+    justify-content: flex-start;
+    padding: var(--space-2) var(--space-3);
+    border-radius: 20px;
+  }
+
+  .bottom-dock::-webkit-scrollbar {
+    display: none;
+  }
+
+  .dock-item {
+    padding: 6px 10px;
+    white-space: nowrap;
+    flex-shrink: 0;
+  }
+
+  .dock-fab {
+    flex-shrink: 0;
+    margin-left: auto;
+  }
+
+  .card {
+    padding: var(--space-4);
+    border-radius: var(--radius-md);
+  }
+
+  .modal-sheet {
+    max-width: 100%;
+    margin: var(--space-2);
+    border-radius: var(--radius-lg);
+  }
+
+  .metric-ring-grid {
+    grid-template-columns: repeat(2, 1fr);
+    gap: var(--space-3);
+  }
+
+  .sparkline-grid {
+    grid-template-columns: 1fr;
+    gap: var(--space-3);
+  }
+
+  .timeline-day-picker {
+    gap: 4px;
+    padding: 4px;
+  }
+
+  .timeline-day-btn {
+    padding: var(--space-2) 0;
+  }
+}
+
+/* Compact Mobile (<= 480px, e.g. iPhone 14/15 390x844) */
+@media (max-width: 480px) {
+  .view-content {
+    padding: var(--space-3) var(--space-2) 130px var(--space-2);
+  }
+
+  .app-header {
+    padding: var(--space-2) var(--space-3);
+  }
+
+  .header-actions .header-pill:not(.accent-blue) {
+    display: none;
+  }
+
+  .timeline-header-title {
+    font-size: var(--text-title-2);
+  }
+
+  .timeline-day-num {
+    font-size: var(--text-subheadline);
+  }
+
+  .timeline-day-name {
+    font-size: var(--text-micro);
+  }
+
+  .metric-ring-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .auth-container {
+    padding: 24px 18px;
+    border-radius: var(--radius-lg);
+  }
+
+  .auth-title {
+    font-size: 22px;
+  }
+}

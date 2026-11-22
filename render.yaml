@@ -1,0 +1,23 @@
+services:
+  - type: web
+    name: lumina-sovereign-os
+    env: docker
+    dockerfilePath: Dockerfile
+    plan: starter
+    region: oregon
+    healthCheckPath: /api/health
+    disk:
+      name: lumina-data
+      mountPath: /data
+      sizeGB: 1
+    envVars:
+      - key: LUMINIA_ENV
+        value: production
+      - key: LUMINIA_DB_PATH
+        value: /data/lumina.db
+      - key: LUMINIA_HOST
+        value: 0.0.0.0
+      - key: LUMINIA_PORT
+        value: 10000
+      - key: LUMINIA_JWT_SECRET
+        generateValue: true

@@ -5,7 +5,6 @@ from typing import Any
 from fastapi import APIRouter
 from pydantic import BaseModel, Field
 
-from ..ai.hybrid_router import hybrid_router
 from ..ai.socratic_agent import socratic_agent
 from ..ai.task_prioritizer import task_prioritizer
 from ..db import get_db_context
@@ -30,13 +29,13 @@ class InjectTasksRequest(BaseModel):
 @router.post("/analyze")
 def decompose_brief(payload: BriefRequest):
     text = payload.project_brief or payload.brief_text or ""
-    analysis = hybrid_router.route_query(text, socratic_agent.analyze_and_decompose)
+    analysis = socratic_agent.analyze_and_decompose(text)
     return analysis
 
 @router.post("/clarify")
 def clarify_brief(payload: ClarifyRequest):
     text = payload.project_brief or payload.brief_text or ""
-    analysis = hybrid_router.route_query(text, socratic_agent.analyze_and_decompose)
+    analysis = socratic_agent.analyze_and_decompose(text)
     return {
         "refined_scope": f"Refined with parameters: {', '.join(payload.answers.keys()) if payload.answers else 'Default'}",
         "finalized_tasks": analysis.get("decomposed_tasks", []),

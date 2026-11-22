@@ -129,7 +129,7 @@ export default function App() {
     const connectWebSocket = () => {
       // Use wss:// if hosted securely, ws:// for local
       const protocol = window.location.protocol === 'https:' ? 'wss:' : 'ws:';
-      const wsUrl = process.env.NODE_ENV === 'production' 
+      const wsUrl = import.meta.env.PROD 
         ? `${protocol}//${window.location.host}/api/telemetry/stream` 
         : `ws://localhost:8000/api/telemetry/stream`;
         

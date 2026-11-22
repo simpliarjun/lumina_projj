@@ -28,7 +28,7 @@ export function AuthProvider({ children }) {
       try {
         const res = await fetch('/api/auth/refresh', { method: 'POST', credentials: 'include' });
         if (res.ok) {
-          const data = await res.json();
+          await res.json();
           scheduleRefresh();
         } else {
           clearSession();

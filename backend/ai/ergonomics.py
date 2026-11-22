@@ -3,7 +3,7 @@ import base64
 import time
 from typing import Any
 
-import cv2
+cv2 = None
 import numpy as np
 
 
@@ -39,7 +39,13 @@ class ErgonomicMonitor:
                     raise ValueError("Frame payload exceeds allowable size")
                 img_bytes = base64.b64decode(image_base64, validate=True)
                 np_arr = np.frombuffer(img_bytes, np.uint8)
-                frame = cv2.imdecode(np_arr, cv2.IMREAD_COLOR)
+                if cv2 is not None and len(img_bytes) >= 8 and (img_bytes.startswith(b'\xff\xd8\xff') or img_bytes.startswith(b'\x89PNG') or img_bytes.startswith(b'GIF')):
+                    try:
+                        frame = cv2.imdecode(np_arr, cv2.IMREAD_COLOR)
+                    except Exception:
+                        frame = None
+                else:
+                    frame = None
 
                 if frame is not None:
                     frame_h, frame_w = frame.shape[:2]

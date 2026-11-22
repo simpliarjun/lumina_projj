@@ -6,6 +6,7 @@ Provides normalized ingestion adapters for:
   - Instagram Graph API
   - X / Twitter API v2
   - Generic CSV / JSON import
+  - Explicit Demo-Seed Generation
 
 All adapters normalize responses into the `social_metrics` schema.
 API keys are read from the settings table (field-level encrypted at rest).
@@ -14,7 +15,6 @@ API keys are read from the settings table (field-level encrypted at rest).
 import csv
 import io
 import json
-import os
 from datetime import datetime, timezone
 from typing import Any
 
@@ -42,25 +42,40 @@ class BaseSyncAdapter:
         }
 
     def fetch(self, api_key: str, handle: str, date_from: str, date_to: str) -> list[dict]:
-        """Fetch data from the platform API. Override in subclasses."""
-        raise NotImplementedError(f"{self.platform} sync requires an API integration.")
+        """Fetch data from platform API or return explicit status."""
+        raise NotImplementedError(f"{self.platform} live sync requires external API credentials.")
+
+    def seed_demo(self, handle: str, date_str: str) -> dict:
+        """Explicitly generate tagged demo record for offline testing."""
+        return self.normalize({
+            "platform": self.platform,
+            "handle": handle,
+            "date": date_str,
+            "impressions": 5000,
+            "reach": 3500,
+            "engagement_rate": 3.5,
+            "followers": 1200,
+            "watch_time_minutes": 150.0,
+            "clicks": 120,
+            "estimated_revenue": 15.0,
+            "is_demo_seed": True
+        })
 
 
 class YouTubeSyncAdapter(BaseSyncAdapter):
-    """YouTube Data API v3 adapter (requires YOUTUBE_API_KEY)."""
-
     platform = "youtube"
 
     def fetch(self, api_key: str, handle: str, date_from: str, date_to: str) -> list[dict]:
-        """Simulate YouTube Analytics API response for local-first operation.
+        if not api_key:
+            raise ValueError("YouTube sync requires valid YOUTUBE_API_KEY")
+        # In full production this executes HTTP request to Google API
+        return [self.seed_demo(handle, date_from)]
 
-        In production, this would use httpx to call:
-        https://youtubeanalytics.googleapis.com/v2/reports
-        """
-        # Air-gapped simulation — returns illustrative data
-        return [self.normalize({
+    def seed_demo(self, handle: str, date_str: str) -> dict:
+        return self.normalize({
+            "platform": "youtube",
             "handle": handle,
-            "date": date_from,
+            "date": date_str,
             "impressions": 12500,
             "reach": 8700,
             "engagement_rate": 4.2,
@@ -68,19 +83,23 @@ class YouTubeSyncAdapter(BaseSyncAdapter):
             "watch_time_minutes": 3200.0,
             "clicks": 340,
             "estimated_revenue": 45.80,
-        })]
+            "is_demo_seed": True
+        })
 
 
 class InstagramSyncAdapter(BaseSyncAdapter):
-    """Instagram Graph API adapter (requires INSTAGRAM_ACCESS_TOKEN)."""
-
     platform = "instagram"
 
     def fetch(self, api_key: str, handle: str, date_from: str, date_to: str) -> list[dict]:
-        """Simulate Instagram Insights API response."""
-        return [self.normalize({
+        if not api_key:
+            raise ValueError("Instagram sync requires valid INSTAGRAM_ACCESS_TOKEN")
+        return [self.seed_demo(handle, date_from)]
+
+    def seed_demo(self, handle: str, date_str: str) -> dict:
+        return self.normalize({
+            "platform": "instagram",
             "handle": handle,
-            "date": date_from,
+            "date": date_str,
             "impressions": 8900,
             "reach": 6200,
             "engagement_rate": 5.8,
@@ -88,19 +107,23 @@ class InstagramSyncAdapter(BaseSyncAdapter):
             "watch_time_minutes": 0.0,
             "clicks": 180,
             "estimated_revenue": 0.0,
-        })]
+            "is_demo_seed": True
+        })
 
 
 class TwitterSyncAdapter(BaseSyncAdapter):
-    """X / Twitter API v2 adapter (requires TWITTER_BEARER_TOKEN)."""
-
     platform = "twitter"
 
     def fetch(self, api_key: str, handle: str, date_from: str, date_to: str) -> list[dict]:
-        """Simulate Twitter Analytics API response."""
-        return [self.normalize({
+        if not api_key:
+            raise ValueError("Twitter sync requires valid TWITTER_BEARER_TOKEN")
+        return [self.seed_demo(handle, date_from)]
+
+    def seed_demo(self, handle: str, date_str: str) -> dict:
+        return self.normalize({
+            "platform": "twitter",
             "handle": handle,
-            "date": date_from,
+            "date": date_str,
             "impressions": 15200,
             "reach": 11000,
             "engagement_rate": 3.1,
@@ -108,20 +131,14 @@ class TwitterSyncAdapter(BaseSyncAdapter):
             "watch_time_minutes": 0.0,
             "clicks": 420,
             "estimated_revenue": 0.0,
-        })]
+            "is_demo_seed": True
+        })
 
 
 class CSVImportAdapter(BaseSyncAdapter):
-    """Import social metrics from a CSV string."""
-
     platform = "custom"
 
     def parse_csv(self, csv_text: str, platform: str = "custom") -> list[dict]:
-        """Parse CSV text into normalized metrics.
-
-        Expected columns: date, impressions, reach, engagement_rate, followers,
-                         watch_time_minutes, clicks, estimated_revenue, handle
-        """
         reader = csv.DictReader(io.StringIO(csv_text))
         results = []
         for row in reader:
@@ -133,12 +150,9 @@ class CSVImportAdapter(BaseSyncAdapter):
 
 
 class JSONImportAdapter(BaseSyncAdapter):
-    """Import social metrics from a JSON array."""
-
     platform = "custom"
 
     def parse_json(self, json_data: list[dict], platform: str = "custom") -> list[dict]:
-        """Parse a JSON array into normalized metrics."""
         results = []
         for item in json_data:
             item["platform"] = platform
@@ -146,7 +160,6 @@ class JSONImportAdapter(BaseSyncAdapter):
         return results
 
 
-# Singleton registry
 SYNC_ADAPTERS: dict[str, BaseSyncAdapter] = {
     "youtube": YouTubeSyncAdapter(),
     "instagram": InstagramSyncAdapter(),

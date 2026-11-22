@@ -669,7 +669,7 @@ LUMINIA_JWT_REFRESH_TTL_DAYS=7
 # Field-Level Encryption Master Secret (AES-256-GCM + HKDF)
 LUMINIA_MASTER_SECRET=luminia-dev-master-secret-change-in-production-00000000000000000000
 
-# Social API Keys (Optional — for live ingestion only; CSV/JSON is 100% air-gapped)
+# Social API Keys (Optional: for live ingestion only; CSV/JSON is 100% air-gapped)
 YOUTUBE_API_KEY=
 INSTAGRAM_ACCESS_TOKEN=
 TWITTER_BEARER_TOKEN=
@@ -782,5 +782,5 @@ Luminia Sovereign OS is open-source software licensed under the [MIT License](LI
 ---
 
 <p align="center">
-  <b>Luminia Sovereign OS</b> — <i>Reclaiming cognitive and cryptographic sovereignty for the independent mind.</i>
+  <b>Luminia Sovereign OS</b>: <i>Reclaiming cognitive and cryptographic sovereignty for the independent mind.</i>
 </p>

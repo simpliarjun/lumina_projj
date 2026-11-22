@@ -1,7 +1,7 @@
 import React, { useState, useEffect, useCallback } from 'react';
 import {
-  TrendingUp, Compass, Flame, RefreshCw, Sparkles,
-  ExternalLink, ArrowUpRight, Zap, CheckCircle2, X, ChevronRight
+  Flame, RefreshCw, Sparkles,
+  ExternalLink, CheckCircle2, X
 } from 'lucide-react';
 
 export default function TrendRadarView() {
@@ -157,7 +157,7 @@ export default function TrendRadarView() {
 
           <div style={{
             background: 'var(--system-fill)', padding: '16px 20px', borderRadius: 'var(--radius-md)',
-            borderLeft: '4px solid var(--apple-blue)', marginBottom: 24
+            border: '1px solid var(--separator)', marginBottom: 24
           }}>
             <div style={{ fontSize: 'var(--text-caption)', fontWeight: 700, textTransform: 'uppercase', color: 'var(--apple-blue)', marginBottom: 4 }}>
               Actionable Content Strategy

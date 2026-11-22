@@ -78,3 +78,5 @@ backend/luminia.db
 scratch/
 tmp/
 *.tmp
+*.log
+debug.log

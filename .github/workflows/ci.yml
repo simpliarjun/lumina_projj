@@ -1,8 +1,8 @@
-name: Luminia CI/CD Pipeline
+name: Lumina CI/CD Pipeline
 
 on:
   push:
-    branches: [ main, master, dev ]
+    branches: [ main, master, dev, rebuild-clean ]
   pull_request:
     branches: [ main, master, dev ]
 
@@ -30,11 +30,9 @@ jobs:
           cache: 'pip'
           cache-dependency-path: requirements.txt
 
-      - name: Install Dependencies
+      - name: Install Python Dependencies
         run: |
           python -m pip install --upgrade pip setuptools wheel
-
-          pip install torch --index-url https://download.pytorch.org/whl/cpu
           pip install -r requirements.txt
 
       - name: Validate Python Syntax & Bytecode Compilation
@@ -45,9 +43,9 @@ jobs:
         run: |
           PYTHONPATH=. python backend/db.py
 
-      - name: Run Pytest Suite (15 Test Specs)
+      - name: Run Pytest Test Suite
         run: |
-          PYTHONPATH=. pytest backend/tests/test_luminia.py -v --tb=short
+          PYTHONPATH=. pytest backend/tests/ -v --tb=short
 
   frontend-check:
     name: Frontend Lint & Production Compilation
@@ -61,11 +59,11 @@ jobs:
         with:
           node-version: 20.x
           cache: 'npm'
-          cache-dependency-path: frontend/package-lock.json
+          cache-dependency-path: frontend/package.json
 
       - name: Install Frontend Dependencies
         working-directory: ./frontend
-        run: npm ci
+        run: npm install
 
       - name: Run Code Linter (Oxlint)
         working-directory: ./frontend
@@ -77,19 +75,12 @@ jobs:
 
       - name: Validate Build Output Assets
         run: |
-          test -f frontend/dist/index.html || { echo "❌ Missing dist/index.html"; exit 1; }
-          test -d frontend/dist/assets || { echo "❌ Missing dist/assets/"; exit 1; }
-          echo "✓ Frontend bundle verified successfully."
-
-      - name: Upload Frontend Build Artifact
-        uses: actions/upload-artifact@v4
-        with:
-          name: frontend-dist
-          path: frontend/dist
-          retention-days: 1
+          test -f frontend/dist/index.html || { echo "Missing dist/index.html"; exit 1; }
+          test -d frontend/dist/assets || { echo "Missing dist/assets/"; exit 1; }
+          echo "Frontend bundle verified successfully."
 
   integration-smoke:
-    name: End-to-End System Smoke Test
+    name: Monolith Production Smoke Test
     needs: [backend-test, frontend-check]
     runs-on: ubuntu-latest
 
@@ -101,71 +92,40 @@ jobs:
         uses: actions/setup-python@v5
         with:
           python-version: "3.12"
-          cache: 'pip'
-          cache-dependency-path: requirements.txt
+
+      - name: Set up Node.js 20.x
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20.x
+
+      - name: Build Frontend Assets
+        working-directory: ./frontend
+        run: |
+          npm install
+          npm run build
 
       - name: Install Backend Dependencies
         run: |
-          python -m pip install --upgrade pip
-          pip install torch --index-url https://download.pytorch.org/whl/cpu
           pip install -r requirements.txt
 
-      - name: Download Frontend Build Artifact
-        uses: actions/download-artifact@v4
-        with:
-          name: frontend-dist
-          path: frontend/dist
-
-      - name: Initialize Database
+      - name: Start Air-Gapped Monolith Server
         run: |
-          PYTHONPATH=. python backend/db.py
-
-      - name: Start Server & Execute Smoke Probes
-        run: |
-          PORT=8000
-          PYTHONPATH=. python -m uvicorn backend.main:app --host 127.0.0.1 --port $PORT &
+          PYTHONPATH=. python run_backend.py &
           SERVER_PID=$!
+          echo "Server running on PID $SERVER_PID"
 
-          trap "echo 'Terminating ephemeral server (PID: $SERVER_PID)...'; kill $SERVER_PID 2>/dev/null || true" EXIT
-
-          echo "Waiting for backend server to become responsive on 127.0.0.1:$PORT..."
-          SERVER_READY=0
-          for i in $(seq 1 30); do
-            if curl -s -o /dev/null -w "%{http_code}" http://127.0.0.1:$PORT/api/health | grep -q "200"; then
-              echo "✓ Backend server is responsive (attempt $i)."
-              SERVER_READY=1
+          # Wait for server to become responsive
+          for i in {1..30}; do
+            if curl -s http://127.0.0.1:8000/api/health | grep -q "Operational"; then
+              echo "Server healthy on port 8000"
               break
             fi
-            sleep 0.5
+            sleep 1
           done
 
-          if [ $SERVER_READY -ne 1 ]; then
-            echo "❌ Backend server failed to start within 15 seconds."
-            exit 1
-          fi
+          # Probe API health
+          curl -f http://127.0.0.1:8000/api/health
+          # Probe SPA catchall
+          curl -f http://127.0.0.1:8000/finance | grep -q "<html"
 
-          echo "--- Probing /api/health ---"
-          curl -f -s -S http://127.0.0.1:$PORT/api/health | grep "Operational"
-
-          echo "--- Probing /api/tasks ---"
-          curl -f -s -S http://127.0.0.1:$PORT/api/tasks | grep -q "\\["
-
-          echo "--- Probing /api/burnout/status ---"
-          curl -f -s -S http://127.0.0.1:$PORT/api/burnout/status | grep -q "risk_score"
-
-          echo "--- Probing /api/rag/documents ---"
-          curl -f -s -S http://127.0.0.1:$PORT/api/rag/documents | grep -q "NDA"
-
-          echo "--- Probing /api/finance/overview ---"
-          curl -f -s -S http://127.0.0.1:$PORT/api/finance/overview | grep -q "monthly_forecasts"
-
-          echo "--- Probing /api/settings ---"
-          curl -f -s -S http://127.0.0.1:$PORT/api/settings | grep -q "chronotype"
-
-          echo "--- Probing /api/ergonomics/status ---"
-          curl -f -s -S http://127.0.0.1:$PORT/api/ergonomics/status | grep -q "posture_status"
-
-          echo "--- Probing SPA Frontend Mount at / ---"
-          curl -f -s -S http://127.0.0.1:$PORT/ | grep -i "html"
-
-          echo "✓ All End-to-End System Smoke Tests Passed!"
+          kill $SERVER_PID

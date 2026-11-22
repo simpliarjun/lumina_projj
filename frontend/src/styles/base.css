@@ -1,0 +1,196 @@
+/* -----------------------------------------------------------------------------
+ * Lumina Sovereign OS — Base Resets, Typography & Primitives
+ * ----------------------------------------------------------------------------- */
+
+* {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+  -webkit-tap-highlight-color: transparent;
+}
+
+html, body {
+  width: 100%;
+  min-height: 100vh;
+  font-family: var(--font-family);
+  background-color: var(--system-bg);
+  color: var(--label-primary);
+  font-size: var(--text-body);
+  line-height: 1.47059;
+  letter-spacing: -0.022em;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  transition: background-color var(--transition-base), color var(--transition-base), background-image var(--transition-base);
+}
+
+/* Capacity Load Ambient Gradients */
+body[data-capacity-load="warning"] {
+  background-image: radial-gradient(circle at top right, rgba(245, 147, 0, 0.05), transparent 40%);
+}
+
+body[data-capacity-load="alert"] {
+  background-image: radial-gradient(circle at top right, rgba(255, 59, 48, 0.08), transparent 50%), radial-gradient(circle at bottom left, rgba(255, 59, 48, 0.05), transparent 40%);
+}
+
+body[data-theme="dark"][data-capacity-load="warning"] {
+  background-image: radial-gradient(circle at top right, rgba(245, 147, 0, 0.1), transparent 40%);
+}
+
+body[data-theme="dark"][data-capacity-load="alert"] {
+  background-image: radial-gradient(circle at top right, rgba(255, 59, 48, 0.15), transparent 50%), radial-gradient(circle at bottom left, rgba(255, 59, 48, 0.1), transparent 40%);
+}
+
+button {
+  font-family: var(--font-family);
+  font-size: var(--text-callout);
+  font-weight: 500;
+  letter-spacing: -0.015em;
+  cursor: pointer;
+  border: none;
+  background: transparent;
+  color: var(--label-primary);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-2);
+  transition: all var(--transition-quick);
+  user-select: none;
+}
+
+button:active {
+  transform: scale(0.98);
+}
+
+.btn-primary {
+  background-color: var(--accent-primary);
+  color: #FFFFFF;
+  border-radius: var(--radius-control);
+  padding: 8px 16px;
+  font-size: var(--text-subheadline);
+  font-weight: 600;
+  box-shadow: 0 1px 2px rgba(0, 113, 227, 0.2);
+}
+
+.btn-primary:hover {
+  background-color: var(--apple-blue-hover);
+}
+
+.btn-secondary {
+  background-color: var(--system-fill);
+  color: var(--label-primary);
+  border-radius: var(--radius-control);
+  padding: 8px 14px;
+  font-size: var(--text-subheadline);
+  font-weight: 500;
+}
+
+.btn-secondary:hover {
+  background-color: var(--system-fill-secondary);
+}
+
+.btn-link {
+  color: var(--accent-primary);
+  font-size: var(--text-subheadline);
+  font-weight: 500;
+  padding: 4px 8px;
+  border-radius: var(--radius-xs);
+}
+
+.btn-link:hover {
+  background-color: var(--apple-blue-subtle);
+}
+
+.stepper-btn {
+  width: 32px;
+  height: 32px;
+  border-radius: var(--radius-control);
+  background-color: var(--system-fill);
+  color: var(--label-primary);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: var(--text-headline);
+  font-weight: 500;
+  padding: 0;
+  transition: background-color var(--transition-quick);
+}
+
+.stepper-btn:hover {
+  background-color: var(--system-fill-secondary);
+}
+
+.btn-triage {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-1);
+  font-size: var(--text-caption);
+  font-weight: 500;
+  padding: 6px var(--space-2);
+  border-radius: var(--radius-control);
+  background-color: var(--system-fill);
+  transition: all var(--transition-quick);
+}
+
+.btn-triage:hover {
+  background-color: var(--system-fill-secondary);
+}
+
+.tag-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  font-size: var(--text-caption);
+  font-weight: 500;
+  padding: 2px var(--space-2);
+  border-radius: var(--radius-xs);
+  color: var(--label-secondary);
+  background-color: var(--system-fill);
+  line-height: 1.3;
+}
+
+.tag-chip.tag-blue {
+  color: var(--apple-blue);
+  background-color: var(--apple-blue-subtle);
+  font-weight: 600;
+}
+
+.tag-chip.tag-orange {
+  color: var(--apple-orange);
+  background-color: var(--apple-orange-subtle);
+  font-weight: 600;
+}
+
+.tag-chip.tag-green {
+  color: var(--apple-green);
+  background-color: var(--apple-green-subtle);
+  font-weight: 600;
+}
+
+.tag-chip.tag-red {
+  color: var(--apple-red);
+  background-color: var(--apple-red-subtle);
+  font-weight: 600;
+}
+
+input, textarea, select {
+  font-family: var(--font-family);
+  font-size: var(--text-subheadline);
+  color: var(--label-primary);
+  background-color: var(--system-fill);
+  border: 1px solid transparent;
+  border-radius: var(--radius-control);
+  padding: 10px 14px;
+  outline: none;
+  transition: all var(--transition-quick);
+}
+
+input:focus, textarea:focus, select:focus {
+  border-color: var(--accent-primary);
+  background-color: var(--system-card-bg);
+  box-shadow: 0 0 0 3px var(--apple-blue-subtle);
+}
+
+input::placeholder, textarea::placeholder {
+  color: var(--label-tertiary);
+}

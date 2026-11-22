@@ -41,7 +41,7 @@ export default function MarketingView() {
           </h2>
         </div>
         <button className="btn-secondary" onClick={fetchCampaigns} disabled={loading} style={{ padding: '6px' }}>
-          <RefreshCw size={16} className={loading ? 'animate-spin' : ''} />
+          <RefreshCw size={16} className={loading ? 'spin-animation' : ''} />
         </button>
       </div>
 

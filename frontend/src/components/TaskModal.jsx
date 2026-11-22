@@ -54,7 +54,7 @@ export default function TaskModal({ isOpen, onClose, onSave, defaultStatus = 'sc
       revenue: 0.0,
       status: finalStatus,
       subtasks: parsedSubtasks,
-      recurrence_rule: recurrence || None
+      recurrence_rule: recurrence || null
     });
 
     onClose();
