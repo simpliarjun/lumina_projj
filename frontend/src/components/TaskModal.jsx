@@ -1,8 +1,9 @@
 import React, { useState } from 'react';
 import { X, AlertTriangle } from 'lucide-react';
 import FocusTrap from 'focus-trap-react';
+import { getLocalDateISO } from './discord/discordConstants';
 
-export default function TaskModal({ isOpen, onClose, onSave, defaultStatus = 'scheduled', defaultDate = null, burnoutData = null }) {
+function TaskModalForm({ onClose, onSave, defaultStatus = 'scheduled', defaultDate = null, burnoutData = null }) {
   const [title, setTitle] = useState('');
   const [description, setDescription] = useState('');
   const [category, setCategory] = useState('Work');
@@ -13,12 +14,10 @@ export default function TaskModal({ isOpen, onClose, onSave, defaultStatus = 'sc
   const [recurrence, setRecurrence] = useState('');
   const [showFriction, setShowFriction] = useState(false);
 
-  const color = '#0071E3';
+  const color = '#5865F2';
   const icon = 'file-text';
   const energyPoints = 2;
-  const scheduledDate = defaultDate || new Date().toISOString().split('T')[0];
-
-  if (!isOpen) return null;
+  const scheduledDate = defaultDate || getLocalDateISO();
 
   const handleInitialSubmit = (e) => {
     e.preventDefault();
@@ -61,14 +60,22 @@ export default function TaskModal({ isOpen, onClose, onSave, defaultStatus = 'sc
   };
 
   return (
-    <FocusTrap active={isOpen}>
+    <FocusTrap
+      focusTrapOptions={{ allowOutsideClick: true, escapeDeactivates: true, onDeactivate: onClose }}
+    >
       <div className="modal-overlay" onClick={onClose}>
-        <div className="modal-sheet" onClick={e => e.stopPropagation()}>
+        <div
+          className="modal-sheet"
+          role="dialog"
+          aria-modal="true"
+          aria-label="Task Modal"
+          onClick={e => e.stopPropagation()}
+        >
           <div className="modal-sheet-header">
             <h3 style={{ fontSize: 'var(--text-headline)', fontWeight: '600', color: 'var(--label-primary)' }}>
               {status === 'inbox' ? 'Capture Thought' : 'New Task'}
             </h3>
-            <button onClick={onClose} style={{ color: 'var(--label-tertiary)', padding: '4px' }} aria-label="Close">
+            <button type="button" onClick={onClose} style={{ color: 'var(--label-tertiary)', padding: '4px' }} aria-label="Close">
               <X size={18} strokeWidth={2} />
             </button>
           </div>
@@ -225,4 +232,9 @@ export default function TaskModal({ isOpen, onClose, onSave, defaultStatus = 'sc
       </div>
     </FocusTrap>
   );
+}
+
+export default function TaskModal({ isOpen, ...props }) {
+  if (!isOpen) return null;
+  return <TaskModalForm key={props.defaultStatus || 'scheduled'} {...props} />;
 }

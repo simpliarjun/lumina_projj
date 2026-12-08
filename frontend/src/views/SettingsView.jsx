@@ -1,28 +1,37 @@
-import React, { useState, useEffect } from 'react';
-import { Bell, Shield, Moon, Sun, Check, Volume2 } from 'lucide-react';
+import React, { useState } from 'react';
+import { Bell, Shield, Palette, Check, Volume2 } from 'lucide-react';
 
-export default function SettingsView({ settings, theme, onToggleTheme, onUpdateSettings }) {
-  const [localSettings, setLocalSettings] = useState(settings || {});
+export default function SettingsView({ settings, onUpdateSettings }) {
+  const [overrides, setOverrides] = useState({});
   const [savedMessage, setSavedMessage] = useState(false);
+  const [backupNotice, setBackupNotice] = useState(null);
+  const localSettings = { ...(settings || {}), ...overrides };
 
-  // SM-04 fix: useEffect instead of setState-during-render anti-pattern
-  useEffect(() => {
-    setLocalSettings(settings || {});
-  }, [settings]);
-
-  const handleToggle = (key) => {
-    const val = localSettings[key] === 'true' ? 'false' : 'true';
+  const handleToggle = async (key) => {
+    const prevVal = localSettings[key];
+    const val = prevVal === 'true' ? 'false' : 'true';
     const updated = { ...localSettings, [key]: val };
-    setLocalSettings(updated);
-    onUpdateSettings(updated);
-    showNotice();
+    setOverrides((prev) => ({ ...prev, [key]: val }));
+    const ok = await onUpdateSettings(updated);
+    if (ok === false) {
+      setOverrides((prev) => ({ ...prev, [key]: prevVal }));
+      setBackupNotice({ type: 'error', text: 'Failed to save preference changes.' });
+    } else {
+      showNotice();
+    }
   };
 
-  const handleChange = (key, val) => {
+  const handleChange = async (key, val) => {
+    const prevVal = localSettings[key];
     const updated = { ...localSettings, [key]: val };
-    setLocalSettings(updated);
-    onUpdateSettings(updated);
-    showNotice();
+    setOverrides((prev) => ({ ...prev, [key]: val }));
+    const ok = await onUpdateSettings(updated);
+    if (ok === false) {
+      setOverrides((prev) => ({ ...prev, [key]: prevVal }));
+      setBackupNotice({ type: 'error', text: 'Failed to save preference changes.' });
+    } else {
+      showNotice();
+    }
   };
 
   const showNotice = () => {
@@ -61,28 +70,23 @@ export default function SettingsView({ settings, theme, onToggleTheme, onUpdateS
       </div>
 
       <div className="card" style={{ marginBottom: 'var(--space-5)' }}>
-        <span className="card-title">Appearance</span>
-        <p className="card-subtitle" style={{ marginBottom: 'var(--space-4)' }}>
-          Choose between signature Apple clean off-white or OLED black elevation
+        <div style={{ display: 'flex', alignItems: 'center', gap: 'var(--space-2)', marginBottom: 'var(--space-2)' }}>
+          <Palette size={16} color="var(--discord-mention-text)" />
+          <span className="card-title">Appearance</span>
+        </div>
+        <p className="card-subtitle" style={{ marginBottom: 'var(--space-3)' }}>
+          Discord Ash Dark (#313338 / #2B2D31 / #1E1F22) is locked globally for predictable AA legibility.
         </p>
-
-        <div className="segmented-control">
-          <button
-            className={`segmented-option ${theme === 'light' ? 'active' : ''}`}
-            onClick={() => { if (theme !== 'light') onToggleTheme(); }}
-            style={{ gap: 'var(--space-2)' }}
-          >
-            <Sun size={15} />
-            <span>Light</span>
-          </button>
-          <button
-            className={`segmented-option ${theme === 'dark' ? 'active' : ''}`}
-            onClick={() => { if (theme !== 'dark') onToggleTheme(); }}
-            style={{ gap: 'var(--space-2)' }}
-          >
-            <Moon size={15} />
-            <span>Dark</span>
-          </button>
+        <div className="discord-theme-choice-active">
+          <div className="discord-theme-radio" aria-hidden="true">
+            <div className="discord-theme-radio-dot" />
+          </div>
+          <div>
+            <div className="discord-theme-name">Discord Ash Dark (Locked)</div>
+            <div className="discord-theme-desc">
+              Single-theme sovereign UI standard
+            </div>
+          </div>
         </div>
       </div>
 
@@ -260,48 +264,72 @@ export default function SettingsView({ settings, theme, onToggleTheme, onUpdateS
           Export your entire local dataset as a JSON backup or import a previous backup to restore your sovereign state.
         </p>
 
-        <div style={{ display: 'flex', gap: 'var(--space-3)' }}>
-          <button 
-            className="btn-primary" 
+        <div style={{ display: 'flex', gap: 'var(--space-3)', flexWrap: 'wrap' }}>
+          <button
+            type="button"
+            className="btn-primary"
             onClick={async () => {
-              const res = await fetch('/api/settings/export');
-              const data = await res.json();
-              const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
-              const url = URL.createObjectURL(blob);
-              const a = document.createElement('a');
-              a.href = url;
-              a.download = `luminia_backup_${new Date().toISOString().split('T')[0]}.json`;
-              a.click();
+              setBackupNotice(null);
+              try {
+                const res = await fetch('/api/settings/export', { credentials: 'include' });
+                if (!res.ok) throw new Error(`HTTP ${res.status}`);
+                const data = await res.json();
+                const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
+                const url = URL.createObjectURL(blob);
+                const a = document.createElement('a');
+                a.href = url;
+                a.download = `lumina_backup_${new Date().toISOString().split('T')[0]}.json`;
+                a.click();
+                URL.revokeObjectURL(url);
+                setBackupNotice({ type: 'success', text: 'Backup exported successfully.' });
+              } catch {
+                setBackupNotice({ type: 'error', text: 'Admin permissions required to export backup.' });
+              }
             }}
           >
             Export JSON Backup
           </button>
-          
+
           <label className="btn-secondary" style={{ cursor: 'pointer', margin: 0 }}>
             Import Backup
-            <input 
-              type="file" 
-              accept=".json" 
+            <input
+              type="file"
+              accept=".json"
               style={{ display: 'none' }}
               onChange={async (e) => {
                 const file = e.target.files[0];
                 if (!file) return;
+                setBackupNotice(null);
                 const text = await file.text();
                 try {
                   const payload = JSON.parse(text);
-                  await fetch('/api/settings/import', {
+                  const res = await fetch('/api/settings/import', {
                     method: 'POST',
+                    credentials: 'include',
                     headers: { 'Content-Type': 'application/json' },
                     body: JSON.stringify(payload)
                   });
+                  if (!res.ok) throw new Error(`HTTP ${res.status}`);
                   window.location.reload();
                 } catch {
-                  alert("Failed to parse or import backup file.");
+                  setBackupNotice({ type: 'error', text: 'Failed to parse or import backup file.' });
                 }
               }}
             />
           </label>
         </div>
+        {backupNotice && (
+          <p
+            role={backupNotice.type === 'error' ? 'alert' : 'status'}
+            style={{
+              marginTop: 12,
+              fontSize: 13,
+              color: backupNotice.type === 'error' ? '#F89898' : '#7FE09E'
+            }}
+          >
+            {backupNotice.text}
+          </p>
+        )}
       </div>
 
     </div>

@@ -197,7 +197,7 @@ class BurnoutEngine:
 
     def get_benchmarks(self) -> dict[str, Any]:
         return {
-            "note": "Illustrative design targets — deterministic EMA + weighted z-score formulation with zero deep learning bloat.",
+            "note": "Illustrative design targets - deterministic EMA + weighted z-score formulation with zero deep learning bloat.",
             "models": [
                 {
                     "name": "Bi-LSTM (Luminia)",

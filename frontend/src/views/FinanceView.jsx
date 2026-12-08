@@ -126,7 +126,7 @@ export default function FinanceView({ isLoading }) {
               ? 'var(--apple-green)' : 'var(--apple-orange)',
             margin: 'var(--space-1) 0'
           }}>
-            {projectedRevenue !== null ? `$${projectedRevenue.toLocaleString()}` : '—'}
+            {projectedRevenue !== null ? `$${projectedRevenue.toLocaleString()}` : '--'}
           </div>
           <div style={{ fontSize: 'var(--text-caption-2)', color: 'var(--label-tertiary)' }}>
             {targetRevenue !== null

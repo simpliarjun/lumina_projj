@@ -25,18 +25,27 @@ from cryptography.hazmat.primitives import hashes
 from fastapi import Cookie, Depends, HTTPException, Request
 from passlib.hash import argon2
 
+from .config import settings
 from ..db import get_db_context
 
 # ---------------------------------------------------------------------------
-# Configuration (sourced from environment, with safe local-first defaults)
+# Configuration (sourced from typed Settings + .env, with safe local defaults)
 # ---------------------------------------------------------------------------
 
-JWT_SECRET = os.getenv("LUMINIA_JWT_SECRET", "luminia-dev-jwt-secret-change-in-production-" + "0" * 24)
+JWT_SECRET = os.getenv("LUMINA_JWT_SECRET") or os.getenv("LUMINIA_JWT_SECRET") or settings.jwt_secret
 JWT_ALGORITHM = "HS256"
-ACCESS_TOKEN_TTL_MINUTES = int(os.getenv("LUMINIA_JWT_ACCESS_TTL_MINUTES", "15"))
-REFRESH_TOKEN_TTL_DAYS = int(os.getenv("LUMINIA_JWT_REFRESH_TTL_DAYS", "7"))
+ACCESS_TOKEN_TTL_MINUTES = int(
+    os.getenv("LUMINA_JWT_ACCESS_TTL_MINUTES")
+    or os.getenv("LUMINIA_JWT_ACCESS_TTL_MINUTES")
+    or settings.jwt_access_ttl_minutes
+)
+REFRESH_TOKEN_TTL_DAYS = int(
+    os.getenv("LUMINA_JWT_REFRESH_TTL_DAYS")
+    or os.getenv("LUMINIA_JWT_REFRESH_TTL_DAYS")
+    or settings.jwt_refresh_ttl_days
+)
 
-MASTER_SECRET = os.getenv("LUMINIA_MASTER_SECRET", "luminia-dev-master-secret-change-in-production-" + "0" * 20)
+MASTER_SECRET = os.getenv("LUMINA_MASTER_SECRET") or os.getenv("LUMINIA_MASTER_SECRET") or settings.master_secret
 HMAC_KEY = MASTER_SECRET.encode("utf-8")
 
 # ---------------------------------------------------------------------------

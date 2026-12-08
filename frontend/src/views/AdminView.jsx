@@ -11,6 +11,8 @@ export default function AdminView() {
   const [auditTotal, setAuditTotal] = useState(0);
   const [systemHealth, setSystemHealth] = useState(null);
   const [activeTab, setActiveTab] = useState('users');
+  const [confirmRevoke, setConfirmRevoke] = useState(false);
+  const [adminStatus, setAdminStatus] = useState('');
   const [auditPage, setAuditPage] = useState(0);
   const [expandedLog, setExpandedLog] = useState(null);
   const [loading, setLoading] = useState(true);
@@ -94,12 +96,15 @@ export default function AdminView() {
   };
 
   const terminateAllSessions = async () => {
-    if (!confirm('This will revoke ALL active sessions system-wide. Continue?')) return;
+    setAdminStatus('');
     const res = await fetch('/api/admin/sessions', { method: 'DELETE', credentials: 'include' });
     if (res.ok) {
       const data = await res.json();
-      alert(`Revoked ${data.revoked_sessions} sessions.`);
+      setConfirmRevoke(false);
+      setAdminStatus(`Revoked ${data.revoked_sessions} active sessions.`);
       fetchSystemHealth();
+    } else {
+      setAdminStatus('Failed to revoke active sessions.');
     }
   };
 
@@ -244,11 +249,13 @@ export default function AdminView() {
         <div className="animate-fade-in">
           <div className="inset-group">
             {auditLogs.map(log => (
-              <div
+              <button
                 key={log.id}
+                type="button"
                 className="inset-row admin-audit-row"
                 onClick={() => setExpandedLog(expandedLog === log.id ? null : log.id)}
-                style={{ cursor: 'pointer', flexDirection: 'column', alignItems: 'stretch' }}
+                aria-expanded={expandedLog === log.id}
+                style={{ cursor: 'pointer', flexDirection: 'column', alignItems: 'stretch', width: '100%', textAlign: 'left', border: 'none', background: 'transparent' }}
               >
                 <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', width: '100%' }}>
                   <div style={{ display: 'flex', alignItems: 'center', gap: 'var(--space-3)' }}>
@@ -259,7 +266,7 @@ export default function AdminView() {
                     <div>
                       <span style={{ fontWeight: 600, fontSize: 'var(--text-subheadline)' }}>{log.action}</span>
                       <div style={{ fontSize: 'var(--text-caption)', color: 'var(--label-tertiary)', marginTop: 1 }}>
-                        {new Date(log.timestamp).toLocaleString()} • {log.ip_address || 'system'}
+                        {new Date(log.timestamp).toLocaleString()} | {log.ip_address || 'system'}
                       </div>
                     </div>
                   </div>
@@ -273,7 +280,7 @@ export default function AdminView() {
                     {typeof log.details === 'string' ? log.details : JSON.stringify(log.details, null, 2)}
                   </pre>
                 )}
-              </div>
+              </button>
             ))}
             {auditLogs.length === 0 && (
               <div className="inset-row" style={{ justifyContent: 'center', color: 'var(--label-secondary)' }}>
@@ -283,12 +290,20 @@ export default function AdminView() {
           </div>
           {auditTotal > 50 && (
             <div style={{ display: 'flex', justifyContent: 'center', gap: 'var(--space-3)', marginTop: 'var(--space-4)' }}>
-              <button className="btn-secondary" disabled={auditPage === 0}
-                onClick={() => { setAuditPage(p => p - 1); fetchAuditLogs((auditPage - 1) * 50); }}>
+              <button
+                type="button"
+                className="btn-secondary"
+                disabled={auditPage === 0}
+                onClick={() => { setAuditPage(p => p - 1); fetchAuditLogs((auditPage - 1) * 50); }}
+              >
                 Previous
               </button>
-              <button className="btn-secondary"
-                onClick={() => { setAuditPage(p => p + 1); fetchAuditLogs((auditPage + 1) * 50); }}>
+              <button
+                type="button"
+                className="btn-secondary"
+                disabled={(auditPage + 1) * 50 >= auditTotal}
+                onClick={() => { setAuditPage(p => p + 1); fetchAuditLogs((auditPage + 1) * 50); }}
+              >
                 Next
               </button>
             </div>
@@ -306,14 +321,44 @@ export default function AdminView() {
                 <div className="card-subtitle">Security management actions</div>
               </div>
             </div>
-            <div style={{ display: 'flex', gap: 'var(--space-3)', flexWrap: 'wrap' }}>
-              <button className="btn-primary" onClick={terminateAllSessions} style={{ backgroundColor: 'var(--apple-red)' }}>
-                <Trash2 size={14} /> Terminate All Sessions
-              </button>
-              <button className="btn-secondary" onClick={() => { fetchUsers(); fetchAuditLogs(); fetchSystemHealth(); fetchMaintenance(); }}>
+            <div style={{ display: 'flex', gap: 'var(--space-3)', flexWrap: 'wrap', alignItems: 'center' }}>
+              {confirmRevoke ? (
+                <>
+                  <button
+                    type="button"
+                    className="btn-primary"
+                    onClick={terminateAllSessions}
+                    style={{ backgroundColor: 'var(--apple-red)' }}
+                  >
+                    Confirm Revoke All Sessions
+                  </button>
+                  <button
+                    type="button"
+                    className="btn-secondary"
+                    onClick={() => setConfirmRevoke(false)}
+                  >
+                    Cancel
+                  </button>
+                </>
+              ) : (
+                <button
+                  type="button"
+                  className="btn-primary"
+                  onClick={() => setConfirmRevoke(true)}
+                  style={{ backgroundColor: 'var(--apple-red)' }}
+                >
+                  <Trash2 size={14} /> Terminate All Sessions
+                </button>
+              )}
+              <button type="button" className="btn-secondary" onClick={() => { fetchUsers(); fetchAuditLogs(); fetchSystemHealth(); fetchMaintenance(); }}>
                 <RefreshCw size={14} /> Refresh Data
               </button>
             </div>
+            {adminStatus && (
+              <div role="status" style={{ marginTop: 12, fontSize: 13, color: '#7FE09E' }}>
+                {adminStatus}
+              </div>
+            )}
           </div>
 
           {/* Maintenance Mode Gatekeeper */}

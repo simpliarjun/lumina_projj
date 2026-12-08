@@ -51,23 +51,58 @@ class SettingsUpdate(BaseModel):
     settings: dict[str, str]
 
 
+_PRIVILEGED_SETTING_KEYS = {
+    "maintenance_mode",
+    "youtube_api_key",
+    "instagram_access_token",
+    "twitter_bearer_token",
+}
+
+
+def _is_secret_key(key: str) -> bool:
+    lower = key.lower()
+    return (
+        lower in _PRIVILEGED_SETTING_KEYS
+        or lower.endswith("_api_key")
+        or lower.endswith("_access_token")
+        or lower.endswith("_bearer_token")
+        or lower.endswith("_secret")
+    )
+
+
 @settings_router.get("")
-def get_all_settings():
+def get_all_settings(user: dict = Depends(get_current_user)):
     with get_db_context() as conn:
         cursor = conn.cursor()
         cursor.execute("SELECT key, value FROM settings")
         rows = cursor.fetchall()
-        return {r["key"]: r["value"] for r in rows}
+        is_admin = user.get("role") == "admin"
+        return {
+            r["key"]: r["value"]
+            for r in rows
+            if is_admin or not _is_secret_key(r["key"])
+        }
 
 
 @settings_router.put("")
 @settings_router.post("")
-def update_settings(payload: dict[str, Any]):
+def update_settings(payload: dict[str, Any], user: dict = Depends(get_current_user)):
     items = payload.get("settings", payload) if isinstance(payload.get("settings"), dict) else payload
     if not isinstance(items, dict):
         return {}
 
     key_pattern = re.compile(r"^[a-zA-Z0-9_\-\.]{1,64}$")
+    is_admin = user.get("role") == "admin"
+
+    for k in list(items.keys())[:50]:
+        if k == "settings":
+            continue
+        safe_key = str(k)[:64].strip()
+        if _is_secret_key(safe_key) and not is_admin:
+            raise HTTPException(
+                status_code=403,
+                detail=f"Administrator privileges required to modify '{safe_key}'.",
+            )
 
     with get_db_context() as conn:
         cursor = conn.cursor()
@@ -84,11 +119,15 @@ def update_settings(payload: dict[str, Any]):
 
         cursor.execute("SELECT key, value FROM settings")
         rows = cursor.fetchall()
-        return {r["key"]: r["value"] for r in rows}
+        return {
+            r["key"]: r["value"]
+            for r in rows
+            if is_admin or not _is_secret_key(r["key"])
+        }
 
 
 @settings_router.get("/export")
-def export_data():
+def export_data(admin: dict = Depends(require_admin)):
     with get_db_context() as conn:
         cursor = conn.cursor()
         export_payload = {}
@@ -101,24 +140,49 @@ def export_data():
 
 
 @settings_router.post("/import")
-def import_data(payload: dict[str, Any]):
+def import_data(payload: dict[str, Any], admin: dict = Depends(require_admin)):
+    tables = ["clients", "tasks", "telemetry_logs", "burnout_assessments", "documents", "financial_forecasts", "settings"]
     with get_db_context() as conn:
         cursor = conn.cursor()
-        tables = ["clients", "tasks", "telemetry_logs", "burnout_assessments", "documents", "financial_forecasts", "settings"]
+        prepared: list[tuple[str, list[str], list[tuple[Any, ...]]]] = []
+        # Pre-validate all tables and every row before deleting any records
         for table in tables:
             if table in payload and isinstance(payload[table], list):
-                cursor.execute(f"DELETE FROM {table}")
                 rows = payload[table]
+                cursor.execute(f"PRAGMA table_info({table})")
+                valid_cols = {col["name"] for col in cursor.fetchall()}
                 if not rows:
+                    prepared.append((table, [], []))
                     continue
-                columns = list(rows[0].keys())
-                placeholders = ", ".join(["?"] * len(columns))
-                col_names = ", ".join(columns)
-                insert_data = [tuple(row.get(col) for col in columns) for row in rows]
-                try:
-                    cursor.executemany(f"INSERT INTO {table} ({col_names}) VALUES ({placeholders})", insert_data)
-                except Exception as e:
-                    logging.getLogger("luminia").error(f"Error importing {table}: {e}")
+                if not isinstance(rows[0], dict):
+                    raise HTTPException(status_code=400, detail=f"Invalid row payload for {table}.")
+                columns = [c for c in rows[0].keys() if c in valid_cols]
+                if not columns or len(columns) != len(rows[0].keys()):
+                    raise HTTPException(status_code=400, detail=f"Invalid column names supplied for {table}.")
+                col_set = set(columns)
+                insert_data: list[tuple[Any, ...]] = []
+                for idx, row in enumerate(rows):
+                    if not isinstance(row, dict) or set(row.keys()) != col_set:
+                        raise HTTPException(
+                            status_code=400,
+                            detail=f"Row {idx} in {table} has invalid type or mismatched columns.",
+                        )
+                    insert_data.append(tuple(row[col] for col in columns))
+                prepared.append((table, columns, insert_data))
+
+        try:
+            for table, columns, insert_data in prepared:
+                cursor.execute(f"DELETE FROM {table}")
+                if columns and insert_data:
+                    placeholders = ", ".join(["?"] * len(columns))
+                    col_names = ", ".join(columns)
+                    cursor.executemany(
+                        f"INSERT INTO {table} ({col_names}) VALUES ({placeholders})",
+                        insert_data,
+                    )
+        except Exception as e:
+            logging.getLogger("luminia").error(f"Error importing backup tables: {e}")
+            raise HTTPException(status_code=400, detail=f"Import failed and rolled back: {e}")
         return {"success": True, "message": "Data imported successfully"}
 
 

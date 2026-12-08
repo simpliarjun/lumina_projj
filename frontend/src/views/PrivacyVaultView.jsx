@@ -47,8 +47,7 @@ function CryptographicDial({ value, max = 100, label, sublabel, color = 'var(--a
             strokeDashoffset={strokeDashoffset}
             strokeLinecap="round"
             style={{
-              transition: 'stroke-dashoffset 1s cubic-bezier(0.16, 1, 0.3, 1)',
-              filter: `drop-shadow(0 0 8px ${color}66)`
+              transition: 'stroke-dashoffset 1s cubic-bezier(0.16, 1, 0.3, 1)'
             }}
           />
         </svg>
@@ -249,15 +248,14 @@ export default function PrivacyVaultView() {
           zIndex: 9999,
           padding: '14px 20px',
           borderRadius: '12px',
-          background: notification.type === 'error' ? 'rgba(239, 68, 68, 0.95)' : 'rgba(16, 185, 129, 0.95)',
+          background: notification.type === 'error' ? '#DA373C' : '#1F7A3F',
           color: '#ffffff',
           fontWeight: 500,
           fontSize: '0.9rem',
-          boxShadow: '0 10px 30px rgba(0,0,0,0.3)',
+          boxShadow: '0 10px 30px rgba(0,0,0,0.45)',
           display: 'flex',
           alignItems: 'center',
           gap: 10,
-          backdropFilter: 'blur(12px)',
           animation: 'slideIn 0.3s ease-out'
         }}>
           {notification.type === 'error' ? <AlertTriangle size={18} /> : <CheckCircle2 size={18} />}
@@ -275,64 +273,50 @@ export default function PrivacyVaultView() {
         gap: 16
       }}>
         <div>
-          <div style={{ display: 'flex', alignItems: 'center', gap: 12, marginBottom: 8 }}>
-            <div style={{
-              width: 44,
-              height: 44,
-              borderRadius: '14px',
-              background: 'linear-gradient(135deg, rgba(16, 185, 129, 0.2), rgba(6, 182, 212, 0.2))',
-              display: 'flex',
-              alignItems: 'center',
-              justifyContent: 'center',
-              border: '1px solid rgba(16, 185, 129, 0.3)'
-            }}>
-              <ShieldCheck size={24} style={{ color: '#10b981' }} />
-            </div>
-            <div>
-              <h1 style={{ fontSize: '1.9rem', fontWeight: 700, margin: 0, letterSpacing: '-0.03em' }}>
-                Privacy & Cryptographic Vault
-              </h1>
-              <p style={{ margin: '4px 0 0', color: 'var(--text-secondary)', fontSize: '0.9rem' }}>
-                Air-gapped verification, differential privacy epsilon tracking, and zero-telemetry egress assurances.
-              </p>
-            </div>
+        <div style={{ display: 'flex', alignItems: 'center', gap: 12, marginBottom: 8 }}>
+          <div style={{
+            width: 44,
+            height: 44,
+            borderRadius: '10px',
+            backgroundColor: 'rgba(35, 165, 90, 0.16)',
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'center',
+            border: '1px solid rgba(35, 165, 90, 0.35)'
+          }}>
+            <ShieldCheck size={24} style={{ color: 'var(--discord-status-success-text)' }} />
+          </div>
+          <div>
+            <h1 style={{ fontSize: '1.9rem', fontWeight: 700, margin: 0, letterSpacing: '-0.03em' }}>
+              Privacy & Cryptographic Vault
+            </h1>
+            <p style={{ margin: '4px 0 0', color: 'var(--text-secondary)', fontSize: '0.9rem' }}>
+              Air-gapped verification, differential privacy epsilon tracking, and zero-telemetry egress assurances.
+            </p>
           </div>
         </div>
+        </div>
 
-        <div style={{ display: 'flex', gap: 12, alignItems: 'center' }}>
+        <div style={{ display: 'flex', gap: 12, alignItems: 'center', flexWrap: 'wrap' }}>
           <button
+            type="button"
             onClick={handleExportData}
             disabled={exporting}
-            className="secondary-btn"
-            style={{
-              padding: '10px 18px',
-              borderRadius: '12px',
-              display: 'flex',
-              alignItems: 'center',
-              gap: 8,
-              fontSize: '0.88rem',
-              fontWeight: 600,
-              cursor: exporting ? 'not-allowed' : 'pointer'
-            }}
+            className="btn-secondary"
+            style={{ cursor: exporting ? 'not-allowed' : 'pointer' }}
           >
             <Download size={16} />
             {exporting ? 'Exporting...' : 'Export Verified Archive'}
           </button>
 
           <button
+            type="button"
             onClick={handleVerifyIntegrity}
             disabled={verifying}
-            className="primary-btn"
+            className="btn-primary"
             style={{
-              padding: '10px 20px',
-              borderRadius: '12px',
-              display: 'flex',
-              alignItems: 'center',
-              gap: 8,
-              fontSize: '0.88rem',
-              fontWeight: 600,
               cursor: verifying ? 'not-allowed' : 'pointer',
-              background: 'linear-gradient(135deg, #059669, #10b981)'
+              backgroundColor: 'var(--discord-button-positive)'
             }}
           >
             <RefreshCw size={16} className={verifying ? 'spin-animation' : ''} />
@@ -342,25 +326,24 @@ export default function PrivacyVaultView() {
       </div>
 
       {/* Hero Air-Gapped Trust Banner */}
-      <div className="glass-panel" style={{
+      <div className="card" style={{
         padding: '18px 24px',
-        borderRadius: '16px',
+        borderRadius: '12px',
         marginBottom: 32,
         display: 'flex',
         alignItems: 'center',
         justifyContent: 'space-between',
         flexWrap: 'wrap',
         gap: 16,
-        background: 'linear-gradient(90deg, rgba(16, 185, 129, 0.08) 0%, rgba(6, 182, 212, 0.04) 100%)',
-        border: '1px solid rgba(16, 185, 129, 0.25)'
+        backgroundColor: 'var(--discord-sidebar)',
+        border: '1px solid #248046'
       }}>
         <div style={{ display: 'flex', alignItems: 'center', gap: 14 }}>
           <div style={{
             width: 12,
             height: 12,
             borderRadius: '50%',
-            background: '#10b981',
-            boxShadow: '0 0 10px #10b981'
+            backgroundColor: 'var(--discord-status-online)'
           }} />
           <div>
             <div style={{ fontWeight: 600, fontSize: '0.92rem', color: 'var(--text-primary)' }}>
@@ -438,7 +421,7 @@ export default function PrivacyVaultView() {
       </div>
 
       {/* Main Content Grid: Integrity Verification & Operations */}
-      <div style={{ display: 'grid', gridTemplateColumns: '2fr 1fr', gap: 24, alignItems: 'start' }}>
+      <div className="privacy-main-grid">
         {/* Left Column: Integrity Tables Audit */}
         <div className="glass-panel" style={{ padding: '28px', borderRadius: '20px' }}>
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 20 }}>
@@ -606,26 +589,25 @@ export default function PrivacyVaultView() {
           </div>
 
           {/* GDPR Right to Erasure Card */}
-          <div className="glass-panel" style={{
+          <div className="card" style={{
             padding: '24px',
-            borderRadius: '20px',
-            border: '1px solid rgba(239, 68, 68, 0.2)',
-            background: 'linear-gradient(180deg, rgba(239, 68, 68, 0.03) 0%, rgba(0,0,0,0) 100%)'
+            borderRadius: '12px',
+            border: '1px solid rgba(218, 55, 60, 0.4)'
           }}>
             <div style={{ display: 'flex', alignItems: 'center', gap: 12, marginBottom: 14 }}>
               <div style={{
                 width: 36,
                 height: 36,
-                borderRadius: '10px',
-                background: 'rgba(239, 68, 68, 0.15)',
+                borderRadius: '8px',
+                background: 'rgba(218, 55, 60, 0.16)',
                 display: 'flex',
                 alignItems: 'center',
                 justifyContent: 'center'
               }}>
-                <Trash2 size={18} style={{ color: '#ef4444' }} />
+                <Trash2 size={18} style={{ color: 'var(--discord-status-danger-text)' }} />
               </div>
               <div>
-                <h3 style={{ fontSize: '1rem', fontWeight: 600, margin: 0, color: '#ef4444' }}>
+                <h3 style={{ fontSize: '1rem', fontWeight: 600, margin: 0, color: 'var(--discord-status-danger-text)' }}>
                   GDPR Cryptographic Shredder
                 </h3>
                 <div style={{ fontSize: '0.78rem', color: 'var(--text-secondary)' }}>
@@ -640,21 +622,19 @@ export default function PrivacyVaultView() {
 
             {isAdmin ? (
               <button
+                type="button"
                 onClick={() => setShowShredModal(true)}
-                className="destructive-btn"
+                className="btn-danger"
                 style={{
                   width: '100%',
                   padding: '10px 14px',
-                  borderRadius: '10px',
+                  borderRadius: '8px',
                   display: 'flex',
                   alignItems: 'center',
                   justifyContent: 'center',
                   gap: 8,
                   fontSize: '0.86rem',
-                  fontWeight: 600,
-                  background: 'rgba(239, 68, 68, 0.15)',
-                  color: '#ef4444',
-                  border: '1px solid rgba(239, 68, 68, 0.3)'
+                  fontWeight: 600
                 }}
               >
                 <AlertOctagon size={15} />
@@ -671,26 +651,17 @@ export default function PrivacyVaultView() {
 
       {/* Confirmation Modal: Key Rotation */}
       {showRotateModal && (
-        <div className="modal-backdrop" style={{
-          position: 'fixed',
-          top: 0, left: 0, right: 0, bottom: 0,
-          background: 'rgba(0, 0, 0, 0.7)',
-          backdropFilter: 'blur(8px)',
-          display: 'flex',
-          alignItems: 'center',
-          justifyContent: 'center',
-          zIndex: 9999
-        }}>
-          <div className="glass-panel" style={{
-            maxWidth: 480,
-            width: '90%',
-            padding: 32,
-            borderRadius: 20,
-            boxShadow: '0 20px 40px rgba(0,0,0,0.5)',
-            border: '1px solid rgba(255,255,255,0.1)'
-          }}>
+        <div className="modal-overlay" onClick={() => setShowRotateModal(false)}>
+          <div
+            className="modal-sheet"
+            role="dialog"
+            aria-modal="true"
+            aria-label="Confirm Key Salt Rotation"
+            onClick={(e) => e.stopPropagation()}
+            style={{ maxWidth: 480, width: '90%', padding: 28 }}
+          >
             <div style={{ display: 'flex', alignItems: 'center', gap: 12, marginBottom: 16 }}>
-              <Key size={24} style={{ color: '#f59e0b' }} />
+              <Key size={24} style={{ color: '#F0B232' }} />
               <h2 style={{ fontSize: '1.25rem', fontWeight: 700, margin: 0 }}>
                 Confirm Key Salt Rotation
               </h2>
@@ -700,21 +671,18 @@ export default function PrivacyVaultView() {
             </p>
             <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 12 }}>
               <button
+                type="button"
                 onClick={() => setShowRotateModal(false)}
-                className="secondary-btn"
-                style={{ padding: '8px 16px', borderRadius: 10 }}
+                className="btn-secondary"
               >
                 Cancel
               </button>
               <button
+                type="button"
                 onClick={handleRotateKey}
                 disabled={rotatingKey}
-                className="primary-btn"
-                style={{
-                  padding: '8px 20px',
-                  borderRadius: 10,
-                  background: 'linear-gradient(135deg, #d97706, #f59e0b)'
-                }}
+                className="btn-primary"
+                style={{ backgroundColor: '#B45309', color: '#FFFFFF' }}
               >
                 {rotatingKey ? 'Rotating...' : 'Rotate Salt Now'}
               </button>
@@ -725,24 +693,15 @@ export default function PrivacyVaultView() {
 
       {/* Confirmation Modal: GDPR Shredding */}
       {showShredModal && (
-        <div className="modal-backdrop" style={{
-          position: 'fixed',
-          top: 0, left: 0, right: 0, bottom: 0,
-          background: 'rgba(0, 0, 0, 0.8)',
-          backdropFilter: 'blur(10px)',
-          display: 'flex',
-          alignItems: 'center',
-          justifyContent: 'center',
-          zIndex: 9999
-        }}>
-          <div className="glass-panel" style={{
-            maxWidth: 500,
-            width: '90%',
-            padding: 32,
-            borderRadius: 20,
-            boxShadow: '0 25px 50px rgba(0,0,0,0.6)',
-            border: '1px solid rgba(239, 68, 68, 0.3)'
-          }}>
+        <div className="modal-overlay" onClick={() => setShowShredModal(false)}>
+          <div
+            className="modal-sheet"
+            role="dialog"
+            aria-modal="true"
+            aria-label="GDPR Right to Erasure Execution"
+            onClick={(e) => e.stopPropagation()}
+            style={{ maxWidth: 500, width: '90%', padding: 28, border: '1px solid #DA373C' }}
+          >
             <div style={{ display: 'flex', alignItems: 'center', gap: 12, marginBottom: 16 }}>
               <AlertTriangle size={24} style={{ color: '#ef4444' }} />
               <h2 style={{ fontSize: '1.25rem', fontWeight: 700, margin: 0, color: '#ef4444' }}>
@@ -776,22 +735,23 @@ export default function PrivacyVaultView() {
 
             <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 12 }}>
               <button
+                type="button"
                 onClick={() => {
                   setShowShredModal(false);
                   setShredTargetId('');
                 }}
-                className="secondary-btn"
-                style={{ padding: '8px 16px', borderRadius: 10 }}
+                className="btn-secondary"
               >
                 Cancel
               </button>
               <button
+                type="button"
                 onClick={handleShredUser}
                 disabled={shredding || !shredTargetId}
                 style={{
                   padding: '8px 20px',
-                  borderRadius: 10,
-                  background: '#ef4444',
+                  borderRadius: 6,
+                  background: '#DA373C',
                   color: '#ffffff',
                   fontWeight: 600,
                   border: 'none',

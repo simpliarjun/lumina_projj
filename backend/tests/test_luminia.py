@@ -274,7 +274,10 @@ def test_finance_api_endpoints():
     assert "relationship_health_score" in clients[0]
 
 def test_settings_api_endpoints():
-    get_res = client.get("/api/settings")
+    from backend.core.security import create_access_token
+    auth_headers = {"Authorization": f"Bearer {create_access_token(user_id=1, role='admin')}"}
+
+    get_res = client.get("/api/settings", headers=auth_headers)
     assert get_res.status_code == 200
     settings = get_res.json()
     assert "dp_epsilon" in settings
@@ -284,7 +287,7 @@ def test_settings_api_endpoints():
         "dp_epsilon": "0.5",
         "chronotype": "Morning Lark",
         "daily_energy_limit": "24"
-    })
+    }, headers=auth_headers)
     assert update_res.status_code == 200
     updated = update_res.json()
     assert updated["dp_epsilon"] == "0.5"
@@ -495,6 +498,8 @@ def test_security_subtask_schema_resilience():
     assert res_toggle_none.status_code == 200
 
 def test_security_settings_key_whitelist():
+    from backend.core.security import create_access_token
+    auth_headers = {"Authorization": f"Bearer {create_access_token(user_id=1, role='user')}"}
 
     update_res = client.post("/api/settings", json={
         "settings": {
@@ -502,7 +507,7 @@ def test_security_settings_key_whitelist():
             "invalid key with spaces": "malformed",
             "injection;--": "malformed"
         }
-    })
+    }, headers=auth_headers)
     # WAF intercepts SQL injection attempt with 400 Bad Request, or settings sanitization filters it
     assert update_res.status_code in (200, 400)
     if update_res.status_code == 200:
@@ -1387,3 +1392,30 @@ def test_media_kit_synthesis():
     assert mk["channel_title"] == "Luminia Sovereign Engineering"
 
 
+
+
+def test_admin_settings_import_rejects_malicious_sql_columns():
+    """Verify authenticated admin /api/settings/import rejects arbitrary SQL column keys."""
+    admin_login = client.post("/api/auth/login", json={
+        "email": "sovereign_admin@luminia.local",
+        "password": "SecurePassword123!"
+    })
+    assert admin_login.status_code == 200
+    admin_token = admin_login.json()["access_token"]
+
+    bad_imp = client.post(
+        "/api/settings/import",
+        json={"settings": [{"key) VALUES ('pwn','1'); --": "val"}]},
+        headers={"Authorization": f"Bearer {admin_token}"}
+    )
+    assert bad_imp.status_code == 400
+
+    # Standard non-admin user must be forbidden (403)
+    user_login = client.post("/api/auth/login", json={
+        "email": "standard_user@luminia.local",
+        "password": "UserPassword123!"
+    })
+    assert user_login.status_code == 200
+    user_token = user_login.json()["access_token"]
+    forbid_exp = client.get("/api/settings/export", headers={"Authorization": f"Bearer {user_token}"})
+    assert forbid_exp.status_code == 403

@@ -14,8 +14,10 @@ import {
   Check,
   Trash2,
   ListTodo,
-  ChevronRight
+  ChevronRight,
+  Hash
 } from 'lucide-react';
+import DiscordEmbed from '../components/discord/DiscordEmbed';
 
 const ICON_MAP = {
   'sun': Sun,
@@ -32,16 +34,31 @@ const ICON_MAP = {
 };
 
 export default function TimelineView({
-  tasks,
+  tasks = [],
+  isLoading = false,
+  searchQuery = '',
   onToggleComplete,
+  onEditTask,
   onDeleteTask,
   onOpenSubtasks,
+  onOpenAddModal,
+  onContextMenuTask,
   onPrioritize,
   prioritizationInfo,
   selectedDate,
-  onSelectDate
+  onSelectDate,
+  authorName = 'admin'
 }) {
   const [today] = useState(() => new Date());
+  const [editingId, setEditingId] = useState(null);
+  const [editText, setEditText] = useState('');
+
+  const toLocalISO = (d) => {
+    const y = d.getFullYear();
+    const m = String(d.getMonth() + 1).padStart(2, '0');
+    const day = String(d.getDate()).padStart(2, '0');
+    return `${y}-${m}-${day}`;
+  };
 
   const daysOfWeek = useMemo(() => {
     const dayNames = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
@@ -51,15 +68,13 @@ export default function TimelineView({
       return {
         name: dayNames[d.getDay()],
         num: d.getDate(),
-        fullDate: d.toISOString().split('T')[0],
+        fullDate: toLocalISO(d),
         isToday: d.toDateString() === today.toDateString()
       };
     });
   }, [today]);
 
-  // SM-02: selectedDay is driven by the lifted App-level selectedDate prop.
-  // Fall back to today if the prop isn't set yet.
-  const effectiveDate = selectedDate || today.toISOString().split('T')[0];
+  const effectiveDate = selectedDate || toLocalISO(today);
   const currentDayObj = daysOfWeek.find(d => d.fullDate === effectiveDate) || daysOfWeek.find(d => d.isToday);
   const selectedDay = currentDayObj?.num;
 
@@ -68,80 +83,190 @@ export default function TimelineView({
     if (dayObj && onSelectDate) onSelectDate(dayObj.fullDate);
   };
 
-  const matchingDateTasks = currentDayObj ? tasks.filter(t => t.status !== 'inbox' && t.scheduled_date === currentDayObj.fullDate) : [];
+  const normalizedQuery = searchQuery.trim().toLowerCase();
+  const matchingDateTasks = currentDayObj
+    ? tasks.filter((t) => {
+        if (t.status === 'inbox' || t.scheduled_date !== currentDayObj.fullDate) return false;
+        if (!normalizedQuery) return true;
+        return (
+          (t.title || '').toLowerCase().includes(normalizedQuery) ||
+          (t.description || '').toLowerCase().includes(normalizedQuery) ||
+          (t.category || '').toLowerCase().includes(normalizedQuery)
+        );
+      })
+    : [];
   const scheduledTasks = matchingDateTasks;
 
   const monthNames = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
+  const parsedDayDate = currentDayObj ? new Date(`${currentDayObj.fullDate}T00:00:00`) : today;
   const formattedHeaderDate = currentDayObj
-    ? `${currentDayObj.name}, ${monthNames[today.getMonth()]} ${currentDayObj.num}`
+    ? `${currentDayObj.name}, ${monthNames[parsedDayDate.getMonth()]} ${currentDayObj.num}`
     : `${today.toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric' })}`;
 
+  if (isLoading) {
+    return (
+      <div className="discord-timeline-feed" style={{ padding: '20px', flex: 1 }}>
+        <div className="skeleton skeleton-card" style={{ height: 110, marginBottom: 16 }} />
+        <div className="skeleton skeleton-card" style={{ height: 180 }} />
+      </div>
+    );
+  }
+
   return (
-    <div className="view-content animate-fade-in">
-
-      <div className="timeline-header-wrap">
-        <div>
-          <div className="timeline-header-subtitle">
-            Schedule
-          </div>
-          <h2 className="timeline-header-title">
-            {formattedHeaderDate}
-          </h2>
+    <div className="discord-timeline-feed" style={{ padding: '16px 20px', flex: 1 }}>
+      {/* Channel Topic Header */}
+      <div className="discord-channel-welcome" style={{ padding: '16px 0 24px 0' }}>
+        <div style={{
+          width: '68px',
+          height: '68px',
+          borderRadius: '50%',
+          backgroundColor: '#4E5058',
+          display: 'flex',
+          alignItems: 'center',
+          justifyContent: 'center',
+          color: '#FFFFFF',
+          marginBottom: '12px'
+        }}>
+          <Hash size={42} aria-hidden="true" />
         </div>
-
-        <button
-          onClick={onPrioritize}
-          id="btn-xgboost-prioritize"
-          className="btn-secondary"
-          title="Compute optimal schedule sequence with CPL energy constraints"
-          style={{ gap: 'var(--space-2)' }}
-        >
-          <Zap size={14} color="var(--apple-blue)" strokeWidth={2.2} />
-          <span>Prioritize</span>
-        </button>
+        <h1 style={{ fontSize: '24px', fontWeight: '700', color: '#F2F3F5', margin: '0 0 6px 0', textWrap: 'pretty' }}>
+          Welcome to #today-schedule!
+        </h1>
+        <p style={{ fontSize: '14px', color: 'var(--discord-text-secondary)', margin: 0, maxWidth: '600px' }}>
+          This is the start of the #today-schedule channel. Inspect your daily schedule, track tasks, and trigger CPL optimization.
+        </p>
       </div>
 
-      <div className="timeline-day-picker">
-        {daysOfWeek.map((day) => {
-          const isSelected = selectedDay === day.num;
-          return (
+      {/* Top Controls: Day Picker & CPL Prioritize */}
+      <div style={{
+        display: 'flex',
+        alignItems: 'center',
+        justifyContent: 'space-between',
+        flexWrap: 'wrap',
+        gap: '12px',
+        padding: '12px 16px',
+        backgroundColor: '#2B2D31',
+        borderRadius: '8px',
+        marginBottom: '20px'
+      }}>
+        <div style={{ display: 'flex', alignItems: 'center', gap: '6px', overflowX: 'auto' }}>
+          {daysOfWeek.map((day) => {
+            const isSelected = selectedDay === day.num;
+            return (
+              <button
+                key={day.num}
+                type="button"
+                onClick={() => handleSelectDay(day.num)}
+                className={`timeline-day-btn ${isSelected ? 'selected' : ''}`}
+                style={{
+                  padding: '6px 12px',
+                  borderRadius: '6px',
+                  backgroundColor: isSelected ? '#5865F2' : '#1E1F22',
+                  color: isSelected ? '#FFFFFF' : '#B5BAC1',
+                  border: 'none',
+                  cursor: 'pointer',
+                  display: 'flex',
+                  flexDirection: 'column',
+                  alignItems: 'center',
+                  minWidth: '44px',
+                  transition: 'background-color 100ms ease'
+                }}
+              >
+                <span style={{ fontSize: '11px', fontWeight: '600', textTransform: 'uppercase' }}>
+                  {day.name}
+                </span>
+                <span style={{ fontSize: '14px', fontWeight: '700' }}>
+                  {day.num}
+                </span>
+              </button>
+            );
+          })}
+        </div>
+
+        <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
+          {onOpenAddModal && (
             <button
-              key={day.num}
-              onClick={() => handleSelectDay(day.num)}
-              className={`timeline-day-btn ${isSelected ? 'selected' : ''}`}
+              type="button"
+              onClick={onOpenAddModal}
+              className="btn-secondary"
+              style={{ fontSize: '13px', padding: '8px 14px' }}
             >
-              <span className="timeline-day-name">
-                {day.name}
-              </span>
-              <span className="timeline-day-num">
-                {day.num}
-              </span>
+              New Task
             </button>
-          );
-        })}
+          )}
+          <button
+            type="button"
+            onClick={onPrioritize}
+            id="btn-xgboost-prioritize"
+            className="discord-btn-primary"
+            title="Compute optimal schedule sequence with CPL energy constraints"
+            style={{
+              display: 'flex',
+              alignItems: 'center',
+              gap: '8px',
+              backgroundColor: '#5865F2',
+              color: '#FFFFFF',
+              border: 'none',
+              padding: '8px 16px',
+              borderRadius: '4px',
+              cursor: 'pointer',
+              fontWeight: '600',
+              fontSize: '13px'
+            }}
+          >
+            <Zap size={14} color="#FFFFFF" strokeWidth={2.2} aria-hidden="true" />
+            <span>Prioritize</span>
+          </button>
+        </div>
+      </div>
+
+      {/* Date Divider */}
+      <div className="discord-date-divider">
+        <span className="discord-date-label">
+          {formattedHeaderDate.toUpperCase()}
+        </span>
       </div>
 
       {prioritizationInfo?.cpl_recommendation && (
-        <div className="timeline-cpl-banner">
-          <div style={{ display: 'flex', alignItems: 'center', gap: 'var(--space-2)' }}>
-            <Coffee size={15} color="var(--apple-blue)" strokeWidth={2} />
-            <span style={{ color: 'var(--label-primary)' }}>
+        <div style={{
+          backgroundColor: '#2B2D31',
+          boxShadow: 'inset 3px 0 0 var(--discord-blurple)',
+          borderRadius: '4px',
+          padding: '12px 16px',
+          margin: '12px 16px',
+          display: 'flex',
+          alignItems: 'center',
+          justifyContent: 'space-between',
+          gap: '12px',
+          flexWrap: 'wrap'
+        }}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: '8px', color: '#DBDEE1', fontSize: '13px' }}>
+            <Coffee size={15} color="var(--discord-mention-text)" aria-hidden="true" />
+            <span>
               <strong>Computational Rest:</strong> Max {prioritizationInfo.cpl_recommendation.max_continuous_work_mins}m continuous focus epochs.
             </span>
           </div>
-          <span style={{ color: 'var(--apple-blue)', fontWeight: '600', fontSize: 'var(--text-caption)' }}>
+          <span style={{ color: 'var(--discord-mention-text)', fontWeight: '600', fontSize: '12px' }}>
             {prioritizationInfo.cpl_recommendation.productive_laziness_status}
           </span>
         </div>
       )}
 
-      <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-3)' }}>
+      {/* Flat Message Stream (NO BUBBLES!) */}
+      <div style={{ display: 'flex', flexDirection: 'column' }}>
         {scheduledTasks.length === 0 ? (
-          <div className="card" style={{ textAlign: 'center', padding: 'var(--space-12) var(--space-6)', color: 'var(--label-secondary)' }}>
-            <div style={{ fontSize: 'var(--text-headline)', fontWeight: '600', marginBottom: 'var(--space-1)', color: 'var(--label-primary)' }}>
+          <div className="card" style={{
+            textAlign: 'center',
+            padding: '36px 20px',
+            backgroundColor: '#2B2D31',
+            borderRadius: '8px',
+            color: 'var(--discord-text-secondary)',
+            margin: '16px'
+          }}>
+            <div style={{ fontSize: '16px', fontWeight: '600', marginBottom: '4px', color: '#F2F3F5' }}>
               No Scheduled Tasks
             </div>
-            <p style={{ fontSize: 'var(--text-subheadline)' }}>
+            <p style={{ fontSize: '14px', margin: 0 }}>
               Your schedule for this day is clear. Tap the + button to add an agenda item.
             </p>
           </div>
@@ -152,129 +277,142 @@ export default function TimelineView({
             const subtasks = Array.isArray(task.subtasks) ? task.subtasks : [];
             const completedSubtasks = subtasks.filter(st => st.completed).length;
 
+            const embedData = {
+              title: `${task.start_time || '09:00'} • ${task.category || 'General'}`,
+              description: task.description || null,
+              fields: [
+                { label: 'ENERGY', value: `${task.energy_points || 2} pts`, inline: true },
+                { label: 'RESTORATIVE', value: task.is_restorative ? 'Yes' : 'No', inline: true },
+                ...(subtasks.length > 0 ? [{ label: 'SUBTASKS', value: `${completedSubtasks}/${subtasks.length} done`, inline: true }] : [])
+              ],
+              footer: `Task ID #${task.id}`
+            };
+
             return (
-              <React.Fragment key={task.id}>
-
-                {/* BUG-03 fix: check is_restorative flag, not a magic start_time string */}
-                {task.is_restorative === 1 && (
-                  <div style={{
-                    display: 'flex',
-                    alignItems: 'center',
-                    gap: 'var(--space-2)',
-                    padding: 'var(--space-2) var(--space-4)',
-                    color: 'var(--label-secondary)',
-                    fontSize: 'var(--text-caption)',
-                    fontWeight: '500'
-                  }}>
-                    <Coffee size={13} color="var(--apple-blue)" />
-                    <span>Scheduled Recovery Pause Concluded</span>
-                  </div>
-                )}
-
-                <div
-                  className="card"
-                  style={{
-                    display: 'flex',
-                    alignItems: 'center',
-                    gap: 'var(--space-4)',
-                    padding: 'var(--space-4) var(--space-5)',
-                    opacity: isCompleted ? 0.6 : 1,
-                    transition: 'opacity var(--transition-quick)'
-                  }}
-                >
-
-                  <button
-                    className={`completion-check-ring ${isCompleted ? 'checked' : ''}`}
-                    onClick={() => onToggleComplete(task)}
-                    title={isCompleted ? "Mark as incomplete" : "Mark as completed"}
-                    id={`check-task-${task.id}`}
-                    aria-label="Toggle task completion"
-                  >
-                    {isCompleted && <Check size={12} strokeWidth={3} />}
-                  </button>
-
-                  <div style={{ flex: 1, minWidth: 0 }}>
-                    <div style={{ display: 'flex', alignItems: 'center', gap: 'var(--space-2)', marginBottom: '2px' }}>
-                      <span style={{
-                        fontSize: 'var(--text-footnote)',
-                        fontWeight: '600',
-                        color: 'var(--label-secondary)',
-                        fontVariantNumeric: 'tabular-nums'
-                      }}>
-                        {task.start_time || '09:00'}
-                      </span>
-                      <span style={{ color: 'var(--separator-opaque)' }}>•</span>
-                      <span style={{
-                        fontSize: 'var(--text-headline)',
-                        fontWeight: '600',
-                        color: 'var(--label-primary)',
-                        textDecoration: isCompleted ? 'line-through' : 'none'
-                      }}>
-                        {task.title}
-                      </span>
-                    </div>
-
-                    {task.description && (
-                      <p style={{
-                        fontSize: 'var(--text-subheadline)',
-                        color: 'var(--label-secondary)',
-                        marginTop: '2px',
-                        overflow: 'hidden',
-                        textOverflow: 'ellipsis',
-                        whiteSpace: 'nowrap'
-                      }}>
-                        {task.description}
-                      </p>
-                    )}
-
-                    <div style={{ display: 'flex', alignItems: 'center', gap: 'var(--space-2)', marginTop: 'var(--space-2)' }}>
-                      <span className="tag-chip">
-                        {task.category || 'Work'}
-                      </span>
-
-                      {subtasks.length > 0 && (
-                        <button
-                          onClick={() => onOpenSubtasks(task)}
-                          className="tag-chip tag-blue"
-                          title="View subtasks"
-                        >
-                          <ListTodo size={11} strokeWidth={2} />
-                          <span>{completedSubtasks}/{subtasks.length}</span>
-                          <ChevronRight size={10} />
-                        </button>
-                      )}
-                    </div>
-                  </div>
-
-                  <div style={{ display: 'flex', alignItems: 'center', gap: 'var(--space-2)' }}>
-                    <div style={{
-                      width: '28px',
-                      height: '28px',
-                      borderRadius: 'var(--radius-control)',
-                      backgroundColor: 'var(--system-fill)',
-                      display: 'flex',
-                      alignItems: 'center',
-                      justifyContent: 'center',
-                      color: 'var(--label-secondary)'
-                    }}>
-                      <IconComp size={15} strokeWidth={1.8} />
-                    </div>
-
-                    <button
-                      onClick={() => onDeleteTask(task.id)}
-                      style={{
-                        color: 'var(--label-tertiary)',
-                        padding: '6px',
-                        borderRadius: 'var(--radius-control)'
-                      }}
-                      title="Delete task"
-                      aria-label="Delete task"
-                    >
-                      <Trash2 size={15} strokeWidth={1.8} />
-                    </button>
-                  </div>
+              <div
+                key={task.id}
+                className={`discord-message-row ${isCompleted ? 'is-completed' : ''}`}
+                id={`task-row-${task.id}`}
+                onContextMenu={(e) => {
+                  if (onContextMenuTask) {
+                    e.preventDefault();
+                    onContextMenuTask(e, task);
+                  }
+                }}
+              >
+                {/* 40px Avatar */}
+                <div className="discord-message-avatar">
+                  {task.icon ? <IconComp size={20} /> : 'A'}
                 </div>
-              </React.Fragment>
+
+                {/* Content */}
+                <div className="discord-message-content">
+                  <div className="discord-message-header">
+                    <span className="discord-message-author">{authorName}</span>
+                    <span className="discord-app-badge">APP</span>
+                    <span className="discord-message-timestamp">
+                      Today at {task.start_time || '09:00 AM'}
+                    </span>
+                  </div>
+
+                  <div className="discord-message-body">
+                    <button
+                      className={`completion-check-ring ${isCompleted ? 'checked' : ''} discord-task-checkbox`}
+                      onClick={() => onToggleComplete(task)}
+                      title={isCompleted ? "Mark as incomplete" : "Mark as completed"}
+                      id={`check-task-${task.id}`}
+                      aria-label="Toggle task completion"
+                    >
+                      {isCompleted ? (
+                        <CheckCircle2 size={16} className="text-status-online" />
+                      ) : (
+                        <Check size={14} color="#949BA4" />
+                      )}
+                    </button>
+
+                    <span className={`discord-message-text ${isCompleted ? 'text-strikethrough' : ''}`}>
+                      {editingId === task.id ? (
+                        <input
+                          type="text"
+                          className="discord-edit-input"
+                          value={editText}
+                          aria-label="Edit task title"
+                          onChange={(e) => setEditText(e.target.value)}
+                          onKeyDown={(e) => {
+                            if (e.key === 'Enter' && editText.trim()) {
+                              e.preventDefault();
+                              if (onEditTask) onEditTask(task.id, editText.trim());
+                              setEditingId(null);
+                            } else if (e.key === 'Escape') {
+                              e.preventDefault();
+                              setEditingId(null);
+                            }
+                          }}
+                          onBlur={() => setEditingId(null)}
+                          autoFocus
+                        />
+                      ) : (
+                        task.title
+                      )}
+                    </span>
+                  </div>
+
+                  {/* Discord Embed */}
+                  <DiscordEmbed {...embedData} />
+
+                  {/* Subtask Button */}
+                  {subtasks.length > 0 && (
+                    <div style={{ marginTop: '6px' }}>
+                      <button
+                        onClick={() => onOpenSubtasks(task)}
+                        className="discord-tag-pill"
+                        style={{ display: 'inline-flex', alignItems: 'center', gap: '4px', cursor: 'pointer', border: 'none' }}
+                        title="View subtasks"
+                      >
+                        <ListTodo size={12} />
+                        <span>Subtasks ({completedSubtasks}/{subtasks.length})</span>
+                        <ChevronRight size={10} />
+                      </button>
+                    </div>
+                  )}
+                </div>
+
+                {/* Floating Hover Actions */}
+                <div className="discord-hover-actions" role="toolbar" aria-label="Task actions">
+                  <button
+                    type="button"
+                    className="discord-action-btn"
+                    onClick={() => onToggleComplete(task)}
+                    title={isCompleted ? "Mark Incomplete" : "Mark Complete"}
+                    aria-label={isCompleted ? "Mark Incomplete" : "Mark Complete"}
+                  >
+                    <Check size={15} aria-hidden="true" />
+                  </button>
+                  {onEditTask && (
+                    <button
+                      type="button"
+                      className="discord-action-btn"
+                      onClick={() => {
+                        setEditingId(task.id);
+                        setEditText(task.title || '');
+                      }}
+                      title="Edit task"
+                      aria-label="Edit task"
+                    >
+                      <FileText size={14} aria-hidden="true" />
+                    </button>
+                  )}
+                  <button
+                    type="button"
+                    className="discord-action-btn action-danger"
+                    onClick={() => onDeleteTask(task.id)}
+                    title="Delete task"
+                    aria-label="Delete task"
+                  >
+                    <Trash2 size={15} aria-hidden="true" />
+                  </button>
+                </div>
+              </div>
             );
           })
         )}

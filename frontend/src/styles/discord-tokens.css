@@ -1,0 +1,120 @@
+/* -----------------------------------------------------------------------------
+ * Discord Desktop Design Tokens (Ash Dark Standard)
+ * Verbatim Color, Spacing, Elevation & WCAG AA Accessible Semantic Tokens
+ * ----------------------------------------------------------------------------- */
+
+:root {
+  /* Discord Ash Dark Palette */
+  --discord-shell: #111214;
+  --discord-rail: #1E1F22;
+  --discord-sidebar: #2B2D31;
+  --discord-dock: #232428;
+  --discord-canvas: #313338;
+  --discord-input: #383A40;
+
+  /* State Fills & Overlays */
+  --discord-hover: rgba(128, 132, 142, 0.20);
+  --discord-active: rgba(128, 132, 142, 0.36);
+  --discord-message-hover: rgba(2, 2, 2, 0.14);
+  --discord-border: #3F4147;
+  --discord-border-subtle: rgba(255, 255, 255, 0.06);
+  --discord-header-shadow: 0 1px 0 rgba(4, 4, 5, 0.2), 0 1.5px 0 rgba(6, 6, 7, 0.05), 0 2px 0 rgba(4, 4, 5, 0.05);
+
+  /* Typography Colors (WCAG AA >= 4.5:1 on #2B2D31, #313338 & #383A40) */
+  --discord-header-primary: #F2F3F5;
+  --discord-text-normal: #DBDEE1;
+  --discord-text-secondary: #B5BAC1;
+  --discord-text-muted: #A3A9B2;
+  --discord-text-link: #38BDF8;
+
+  /* Brand Accents */
+  --discord-blurple: #5865F2;
+  --discord-blurple-hover: #4752C4;
+  --discord-blurple-active: #3C45A5;
+  --discord-blurple-text: #A5B4FC;
+  --discord-mention-bg: rgba(88, 101, 242, 0.30);
+  --discord-mention-text: #C9CDFB;
+  --discord-mention-row: rgba(240, 178, 50, 0.10);
+  --discord-mention-border: #F0B232;
+
+  /* Status & Action Tokens */
+  --discord-status-online: #23A55A;
+  --discord-status-idle: #F0B232;
+  --discord-status-dnd: #F23F43;
+  --discord-status-offline: #80848E;
+  --discord-status-success-text: #4ADE80;
+  --discord-status-warn-text: #FCD34D;
+  --discord-status-danger-text: #FCA5A5;
+  --discord-button-positive: #1F7A3F;
+  --discord-button-positive-hover: #176131;
+  --discord-button-destructive: #DA373C;
+  --discord-button-destructive-hover: #A12828;
+
+  /* Typography Stacks */
+  --discord-font-primary: 'Noto Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif;
+  --discord-font-code: 'JetBrains Mono', Consolas, Monaco, monospace;
+
+  /* Strict Dimensions */
+  --discord-rail-width: 72px;
+  --discord-sidebar-width: 240px;
+  --discord-dock-height: 52px;
+  --discord-header-height: 48px;
+  --discord-member-width: 240px;
+
+  /* Radii */
+  --discord-radius-xs: 3px;
+  --discord-radius-sm: 4px;
+  --discord-radius-md: 8px;
+  --discord-radius-lg: 16px;
+  --discord-radius-pill: 50%;
+
+  /* Shadow & Elevation */
+  --discord-shadow-popout: 0 8px 16px rgba(0, 0, 0, 0.32);
+  --discord-shadow-modal: 0 16px 32px rgba(0, 0, 0, 0.45);
+  --discord-shadow-toolbar: 0 2px 6px rgba(0, 0, 0, 0.28);
+
+  /* Transition Curves (Exponential ease-out, zero bounce) */
+  --discord-ease: cubic-bezier(0.2, 0, 0, 1);
+  --discord-ease-pop: cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+/* Global Dark Base Reset */
+html, body {
+  background-color: var(--discord-canvas);
+  color: var(--discord-text-normal);
+  font-family: var(--discord-font-primary);
+  margin: 0;
+  padding: 0;
+  height: 100vh;
+  width: 100vw;
+  overflow: hidden;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+button {
+  font-family: var(--discord-font-primary);
+}
+
+/* Clear accessible keyboard focus indicator across interactive controls */
+:focus-visible {
+  outline: 2px solid var(--discord-text-link);
+  outline-offset: 2px;
+}
+
+/* Thin Discord Custom Scrollbars */
+::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+::-webkit-scrollbar-track {
+  background: var(--discord-sidebar);
+  border-radius: 4px;
+}
+::-webkit-scrollbar-thumb {
+  background: #1A1B1E;
+  border-radius: 4px;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: var(--discord-shell);
+}

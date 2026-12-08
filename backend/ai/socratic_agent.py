@@ -17,7 +17,7 @@ class SocraticScopingAgent:
             identified_gaps.append("Authentication & RBAC specifications not detailed in brief.")
         if "deadline" not in lower_brief and "by " not in lower_brief:
             identified_gaps.append("No explicit milestone delivery deadline provided by client.")
-            scope_risks.append("Unbounded deadline risk — contract should stipulate milestone acceptance windows.")
+            scope_risks.append("Unbounded deadline risk - contract should stipulate milestone acceptance windows.")
         if "test" not in lower_brief and "qa" not in lower_brief:
             identified_gaps.append("Testing & staging acceptance criteria not defined.")
         if "api" in lower_brief and "rate" not in lower_brief:

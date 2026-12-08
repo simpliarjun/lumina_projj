@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useCallback, useRef } from 'react';
+import FocusTrap from 'focus-trap-react';
 import {
   TrendingUp, Eye, MousePointerClick, DollarSign,
   Users, Upload, RefreshCw, FileText, ArrowUpRight, ArrowDownRight, X
@@ -121,6 +122,7 @@ export default function SocialAnalyticsView() {
   const [importPlatform, setImportPlatform] = useState('custom');
   const [loading, setLoading] = useState(true);
   const [feedingMarketing, setFeedingMarketing] = useState(false);
+  const [statusBanner, setStatusBanner] = useState(null);
 
   const fetchData = useCallback(async () => {
     try {
@@ -145,13 +147,16 @@ export default function SocialAnalyticsView() {
       });
       if (res.ok) {
         const data = await res.json();
-        alert(`Marketing Hub Feed Synchronized!\nInjected ${data.metrics_injected} metrics.\n${data.recommendations?.length || 0} optimization strategies queued.`);
+        setStatusBanner({
+          type: 'success',
+          text: `Marketing Hub synchronized: fed ${(data.fed_impressions || 0).toLocaleString()} impressions, ${data.fed_clicks || 0} clicks, and $${(data.fed_revenue || 0).toFixed(2)} revenue.`
+        });
       } else {
         const err = await res.json();
-        alert(err.detail || 'Failed to feed marketing hub');
+        setStatusBanner({ type: 'error', text: err.detail || 'Failed to feed marketing hub.' });
       }
     } catch (e) {
-      alert('Network error feeding marketing hub: ' + e.message);
+      setStatusBanner({ type: 'error', text: `Network error feeding marketing hub: ${e.message}` });
     } finally {
       setFeedingMarketing(false);
     }
@@ -176,16 +181,16 @@ export default function SocialAnalyticsView() {
       }
       if (res.ok) {
         const result = await res.json();
-        alert(`Imported ${result.imported} of ${result.total} records.`);
+        setStatusBanner({ type: 'success', text: `Imported ${result.imported} of ${result.total} records.` });
         setShowImport(false);
         setImportText('');
         fetchData();
       } else {
         const err = await res.json();
-        alert(err.detail || 'Import failed.');
+        setStatusBanner({ type: 'error', text: err.detail || 'Import failed.' });
       }
     } catch (e) {
-      alert('Parse error: ' + e.message);
+      setStatusBanner({ type: 'error', text: `Parse error: ${e.message}` });
     }
   };
 
@@ -225,11 +230,32 @@ export default function SocialAnalyticsView() {
           <button className="btn-secondary" onClick={() => setShowImport(!showImport)}>
             <Upload size={14} /> Import
           </button>
-          <button className="btn-secondary" onClick={fetchData}>
+          <button className="btn-secondary" onClick={fetchData} aria-label="Refresh social metrics">
             <RefreshCw size={14} />
           </button>
         </div>
       </div>
+
+      {statusBanner && (
+        <div
+          className="card"
+          role={statusBanner.type === 'error' ? 'alert' : 'status'}
+          style={{
+            marginBottom: 'var(--space-4)',
+            borderColor: statusBanner.type === 'error' ? '#DA373C' : '#248046',
+            color: statusBanner.type === 'error' ? '#F89898' : '#7FE09E',
+            padding: '10px 14px',
+            display: 'flex',
+            justifyContent: 'space-between',
+            alignItems: 'center'
+          }}
+        >
+          <span>{statusBanner.text}</span>
+          <button type="button" className="btn-secondary" onClick={() => setStatusBanner(null)}>
+            Dismiss
+          </button>
+        </div>
+      )}
 
       {/* Platform Switcher */}
       <div className="segmented-control" style={{ marginBottom: 'var(--space-6)' }}>
@@ -333,8 +359,8 @@ export default function SocialAnalyticsView() {
             </div>
             <div className="inset-row">
               <span>Engagement Rate Delta</span>
-              <span className={`tag-chip ${(analytics.mom_growth.engagement_diff || 0) >= 0 ? 'tag-green' : 'tag-red'}`}>
-                {(analytics.mom_growth.engagement_diff || 0) >= 0 ? '+' : ''}{analytics.mom_growth.engagement_diff}%
+              <span className={`tag-chip ${(analytics.mom_growth.engagement_pct || 0) >= 0 ? 'tag-green' : 'tag-red'}`}>
+                {(analytics.mom_growth.engagement_pct || 0) >= 0 ? '+' : ''}{analytics.mom_growth.engagement_pct || 0}%
               </span>
             </div>
           </div>
@@ -342,28 +368,33 @@ export default function SocialAnalyticsView() {
       )}
 
       {/* Engagement Benchmarks */}
-      {analytics?.engagement_benchmark && Object.keys(analytics.engagement_benchmark).length > 0 && (
+      {analytics?.benchmarks && Object.keys(analytics.benchmarks).length > 0 && (
         <div className="card" style={{ marginTop: 'var(--space-5)' }}>
           <div className="card-header">
             <div className="card-title">Platform Engagement Benchmarks</div>
             <span className="tag-chip">Industry Baseline</span>
           </div>
           <div className="inset-group" style={{ margin: 0, boxShadow: 'none' }}>
-            {Object.entries(analytics.engagement_benchmark).map(([pName, bm]) => (
-              <div key={pName} className="inset-row">
-                <div style={{ display: 'flex', alignItems: 'center', gap: 'var(--space-3)' }}>
-                  <span className="admin-audit-dot" style={{ backgroundColor: platformColors[pName] || 'var(--label-secondary)' }} />
-                  <span style={{ fontWeight: 600, textTransform: 'capitalize' }}>{pName}</span>
-                  <span className="tag-chip">Target: {bm.benchmark_pct}%</span>
+            {Object.entries(analytics.benchmarks).map(([pName, bm]) => {
+              const pData = (analytics.platforms || []).find((p) => p.platform === pName);
+              const actualPct = pData ? Number(pData.avg_engagement || 0).toFixed(1) : '0.0';
+              const above = Number(actualPct) >= Number(bm.benchmark || 0);
+              return (
+                <div key={pName} className="inset-row">
+                  <div style={{ display: 'flex', alignItems: 'center', gap: 'var(--space-3)' }}>
+                    <span className="admin-audit-dot" style={{ backgroundColor: platformColors[pName] || 'var(--label-secondary)' }} />
+                    <span style={{ fontWeight: 600, textTransform: 'capitalize' }}>{pName}</span>
+                    <span className="tag-chip">Target: {bm.benchmark}{bm.unit || '%'}</span>
+                  </div>
+                  <div style={{ display: 'flex', gap: 'var(--space-2)', alignItems: 'center' }}>
+                    <span className="tag-chip tag-blue">Actual: {actualPct}%</span>
+                    <span className={`status-pill ${above ? 'active' : 'locked'}`}>
+                      {above ? 'Above benchmark' : 'Below target'}
+                    </span>
+                  </div>
                 </div>
-                <div style={{ display: 'flex', gap: 'var(--space-2)', alignItems: 'center' }}>
-                  <span className="tag-chip tag-blue">Actual: {bm.actual_pct}%</span>
-                  <span className={`status-pill ${bm.status === 'Above benchmark' ? 'active' : 'locked'}`}>
-                    {bm.status}
-                  </span>
-                </div>
-              </div>
-            ))}
+              );
+            })}
           </div>
         </div>
       )}
@@ -404,12 +435,22 @@ export default function SocialAnalyticsView() {
 
       {/* Import Modal */}
       {showImport && (
-        <div className="modal-overlay" onClick={() => setShowImport(false)}>
-          <div className="modal-sheet" onClick={e => e.stopPropagation()} style={{ maxWidth: 560 }}>
-            <div className="modal-sheet-header">
-              <h2 style={{ fontSize: 'var(--text-title-3)', fontWeight: 600 }}>Import Social Data</h2>
-              <button onClick={() => setShowImport(false)}><X size={18} /></button>
-            </div>
+        <FocusTrap focusTrapOptions={{ allowOutsideClick: true, escapeDeactivates: true, onDeactivate: () => setShowImport(false) }}>
+          <div className="modal-overlay" onClick={() => setShowImport(false)}>
+            <div
+              className="modal-sheet"
+              role="dialog"
+              aria-modal="true"
+              aria-label="Import Social Metrics"
+              onClick={e => e.stopPropagation()}
+              style={{ maxWidth: 560 }}
+            >
+              <div className="modal-sheet-header">
+                <h2 style={{ fontSize: 'var(--text-title-3)', fontWeight: 600 }}>Import Social Data</h2>
+                <button type="button" className="discord-icon-button" aria-label="Close" onClick={() => setShowImport(false)}>
+                  <X size={18} aria-hidden="true" />
+                </button>
+              </div>
             <div className="modal-sheet-body">
               <div className="form-group">
                 <label className="form-label">Format</label>
@@ -441,13 +482,14 @@ export default function SocialAnalyticsView() {
               </div>
             </div>
             <div className="modal-sheet-footer">
-              <button className="btn-secondary" onClick={() => setShowImport(false)}>Cancel</button>
-              <button className="btn-primary" onClick={handleImport} disabled={!importText.trim()}>
+              <button type="button" className="btn-secondary" onClick={() => setShowImport(false)}>Cancel</button>
+              <button type="button" className="btn-primary" onClick={handleImport} disabled={!importText.trim()}>
                 <FileText size={14} /> Import Data
               </button>
             </div>
+            </div>
           </div>
-        </div>
+        </FocusTrap>
       )}
     </div>
   );

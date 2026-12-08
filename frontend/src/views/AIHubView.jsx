@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import { useSearchParams } from 'react-router-dom';
 import {
   Search,
   AlertTriangle,
@@ -10,7 +11,15 @@ import {
 } from 'lucide-react';
 
 export default function AIHubView({ burnoutData, onRefreshBurnout, onInjectTasks }) {
-  const [subTab, setSubTab] = useState('burnout');
+  const [searchParams, setSearchParams] = useSearchParams();
+  const [manualSubTab, setManualSubTab] = useState('burnout');
+  const urlTab = searchParams.get('tab');
+  const subTab = urlTab === 'rag' ? 'dprag' : (urlTab || manualSubTab);
+  const setSubTab = (tab) => {
+    setManualSubTab(tab);
+    if (tab === 'dprag') setSearchParams({ tab: 'rag' }, { replace: true });
+    else if (searchParams.has('tab')) setSearchParams({}, { replace: true });
+  };
 
   const [ragQuery, setRagQuery] = useState("What are the contractor's non-disclosure obligations regarding third-party cloud AI?");
   const [epsilon, setEpsilon] = useState(1.0);
@@ -32,7 +41,7 @@ export default function AIHubView({ burnoutData, onRefreshBurnout, onInjectTasks
   const [copiedRewrite, setCopiedRewrite] = useState(false);
 
   useEffect(() => {
-    fetch('/api/rag/documents')
+    fetch('/api/rag/documents', { credentials: 'include' })
       .then(res => res.json())
       .then(data => setDocuments(data))
       .catch(err => console.error(err));
@@ -387,7 +396,7 @@ export default function AIHubView({ burnoutData, onRefreshBurnout, onInjectTasks
             <div className="card-header">
               <div>
                 <span className="card-title">Local-Only Document Store</span>
-                <p className="card-subtitle">Stored on-device in local SQLite — no cloud transmission</p>
+                <p className="card-subtitle">Stored on-device in local SQLite - no cloud transmission</p>
               </div>
               <button
                 className="btn-secondary"

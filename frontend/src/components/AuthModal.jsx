@@ -15,7 +15,7 @@ export default function AuthModal() {
   const [loading, setLoading] = useState(false);
 
   useEffect(() => {
-    fetch('/api/auth/setup-status')
+    fetch('/api/auth/setup-status', { credentials: 'include' })
       .then(res => res.json())
       .then(data => {
         if (data.setup_required || data.user_count === 0) {
@@ -57,13 +57,18 @@ export default function AuthModal() {
   return (
     <div className="auth-overlay">
       <FocusTrap>
-        <div className="auth-container">
+        <div
+          className="auth-container"
+          role="dialog"
+          aria-modal="true"
+          aria-label={isSetup ? 'Initial Setup' : 'Sign In'}
+        >
           {/* Brand header */}
           <div className="auth-header">
             <div className="auth-brand-row">
               <Shield size={26} strokeWidth={2.2} className="auth-brand-icon" />
               <h1 className="auth-title">
-                {isSetup ? 'Initial Setup' : 'Luminia'}
+                {isSetup ? 'Initial Setup' : 'Lumina'}
               </h1>
             </div>
             {isSetup && (
@@ -143,7 +148,6 @@ export default function AuthModal() {
                   type="button"
                   className="auth-password-toggle"
                   onClick={() => setShowPassword(!showPassword)}
-                  tabIndex={-1}
                   aria-label={showPassword ? 'Hide password' : 'Show password'}
                 >
                   {showPassword ? <EyeOff size={16} /> : <Eye size={16} />}

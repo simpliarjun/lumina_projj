@@ -18,15 +18,25 @@ from fastapi.responses import JSONResponse
 from starlette.middleware.base import BaseHTTPMiddleware
 
 import os
+from .config import settings
 
 # ---------------------------------------------------------------------------
 # Configuration
 # ---------------------------------------------------------------------------
 
-AUTH_RATE_LIMIT = int(os.getenv("WAF_AUTH_RATE_LIMIT", "10"))         # per 60s window
-GENERAL_RATE_LIMIT = int(os.getenv("WAF_GENERAL_RATE_LIMIT", "200")) # per 60s window
+AUTH_RATE_LIMIT = int(
+    os.getenv("LUMINA_WAF_AUTH_RATE_LIMIT")
+    or os.getenv("WAF_AUTH_RATE_LIMIT")
+    or settings.waf_auth_rate_limit
+)
+GENERAL_RATE_LIMIT = int(
+    os.getenv("LUMINA_WAF_GENERAL_RATE_LIMIT")
+    or os.getenv("WAF_GENERAL_RATE_LIMIT")
+    or settings.waf_general_rate_limit
+)
 MAX_BODY_SIZE = 10 * 1024 * 1024  # 10 MB
 RATE_WINDOW_SECONDS = 60
+MAX_TRACKED_CLIENTS = 4096
 
 # ---------------------------------------------------------------------------
 # SQL Injection & XSS Detection Patterns
@@ -72,7 +82,15 @@ class _SlidingWindowCounter:
     def is_limited(self, key: str, limit: int, window: int = RATE_WINDOW_SECONDS) -> bool:
         now = time.time()
         cutoff = now - window
-        # Prune expired entries
+        # Evict stale entries when key map grows beyond safe threshold
+        if len(self._windows) >= MAX_TRACKED_CLIENTS and key not in self._windows:
+            stale = [k for k, ts in self._windows.items() if not ts or ts[-1] <= cutoff]
+            for k in stale:
+                del self._windows[k]
+            while len(self._windows) >= MAX_TRACKED_CLIENTS:
+                oldest_key = next(iter(self._windows))
+                del self._windows[oldest_key]
+        # Prune expired timestamps
         self._windows[key] = [t for t in self._windows[key] if t > cutoff]
         if len(self._windows[key]) >= limit:
             return True
@@ -108,11 +126,14 @@ def _scan_text(text: str) -> str | None:
 
 
 def _get_client_ip(request: Request) -> str:
-    """Extract the client IP address, respecting X-Forwarded-For."""
-    forwarded = request.headers.get("X-Forwarded-For")
-    if forwarded:
-        return forwarded.split(",")[0].strip()
-    return request.client.host if request.client else "unknown"
+    """Extract client IP, honoring X-Forwarded-For only from loopback or trusted proxies."""
+    peer = request.client.host if request.client else "unknown"
+    is_trusted_peer = settings.trust_proxy_headers or peer in ("127.0.0.1", "::1", "testclient", "localhost")
+    if is_trusted_peer:
+        forwarded = request.headers.get("X-Forwarded-For")
+        if forwarded:
+            return forwarded.split(",")[0].strip()
+    return peer
 
 
 # ---------------------------------------------------------------------------
@@ -147,7 +168,8 @@ class WAFMiddleware(BaseHTTPMiddleware):
                 )
 
         # ------ 2. Maintenance Mode Gatekeeper ------
-        if not path.startswith("/api/auth/") and not path.startswith("/api/admin/") and path not in ("/api/health", "/"):
+        is_static_asset = path.startswith("/assets/") or path in ("/favicon.svg", "/manifest.json", "/sw.js")
+        if not is_static_asset and not path.startswith("/api/auth/") and not path.startswith("/api/admin/") and path not in ("/api/health", "/"):
             try:
                 from ..db import get_db_context
                 with get_db_context() as conn:
@@ -175,11 +197,15 @@ class WAFMiddleware(BaseHTTPMiddleware):
 
         # ------ 3. Body Size Check ------
         content_length = request.headers.get("content-length")
-        if content_length and int(content_length) > MAX_BODY_SIZE:
-            return JSONResponse(
-                status_code=413,
-                content={"detail": f"Request body exceeds maximum size of {MAX_BODY_SIZE // (1024 * 1024)} MB."},
-            )
+        if content_length:
+            cleaned_len = content_length.strip()
+            if not cleaned_len.isdigit():
+                return JSONResponse(status_code=400, content={"detail": "Invalid Content-Length header."})
+            if int(cleaned_len) > MAX_BODY_SIZE:
+                return JSONResponse(
+                    status_code=413,
+                    content={"detail": f"Request body exceeds maximum size of {MAX_BODY_SIZE // (1024 * 1024)} MB."},
+                )
 
         # ------ 4. Query Parameter Inspection ------
         query_string = str(request.url.query) if request.url.query else ""
@@ -218,20 +244,7 @@ class WAFMiddleware(BaseHTTPMiddleware):
             except Exception:
                 pass  # If body can't be read, let downstream handle it
 
-        response = await call_next(request)
-        # Standard production security headers
-        response.headers["X-Content-Type-Options"] = "nosniff"
-        response.headers["X-Frame-Options"] = "DENY"
-        response.headers["Referrer-Policy"] = "strict-origin-when-cross-origin"
-        response.headers["Permissions-Policy"] = "camera=(), microphone=(), geolocation=()"
-        if "Content-Security-Policy" not in response.headers:
-            response.headers["Content-Security-Policy"] = (
-                "default-src 'self'; script-src 'self' 'unsafe-inline'; "
-                "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; "
-                "font-src 'self' https://fonts.gstatic.com; img-src 'self' data: https:; "
-                "connect-src 'self' ws: wss:;"
-            )
-        return response
+        return await call_next(request)
 
 
 def get_waf_stats() -> dict:

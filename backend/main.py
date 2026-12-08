@@ -1,4 +1,5 @@
 import os
+from pathlib import Path
 import time
 from contextlib import asynccontextmanager
 
@@ -32,7 +33,7 @@ app = FastAPI(
     lifespan=lifespan,
 )
 
-# WAF middleware intercepts requests before CORS
+# Starlette executes add_middleware LIFO: add_security_headers -> CORSMiddleware -> WAFMiddleware
 app.add_middleware(WAFMiddleware)
 
 app.add_middleware(
@@ -149,12 +150,14 @@ if os.path.exists(frontend_dist):
 def serve_spa(full_path: str):
     if full_path.startswith("api/") or full_path == "api":
         return JSONResponse(status_code=404, content={"detail": "API endpoint not found"})
-    target_file = os.path.join(frontend_dist, full_path)
-    if full_path and os.path.isfile(target_file):
-        return FileResponse(target_file)
-    index_file = os.path.join(frontend_dist, "index.html")
-    if os.path.isfile(index_file):
-        return FileResponse(index_file)
+    dist_root = Path(frontend_dist).resolve()
+    if full_path and dist_root.exists():
+        candidate = (dist_root / full_path).resolve()
+        if candidate.is_relative_to(dist_root) and candidate.is_file():
+            return FileResponse(str(candidate))
+    index_file = dist_root / "index.html"
+    if index_file.is_file():
+        return FileResponse(str(index_file))
     return HTMLResponse(
         content="<!DOCTYPE html><html lang='en'><head><meta charset='UTF-8'><title>Lumina Sovereign OS</title></head><body><div id='root'></div></body></html>",
         status_code=200

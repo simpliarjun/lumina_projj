@@ -1,181 +1,290 @@
 import React, { useState } from 'react';
-import { Inbox, Plus, Trash2, ArrowRight } from 'lucide-react';
+import { Inbox, Plus, Trash2, Calendar, Clock, Edit3, Check } from 'lucide-react';
+import { getLocalDateISO } from '../components/discord/discordConstants';
 
-export default function InboxView({ inboxTasks, onOpenAddModal, onScheduleToTimeline, onDeleteTask, selectedTimelineDate }) {
+export default function InboxView({
+  inboxTasks = [],
+  isLoading = false,
+  searchQuery = '',
+  onOpenAddModal,
+  onToggleComplete,
+  onEditTask,
+  onScheduleToTimeline,
+  onDeleteTask,
+  onContextMenuTask,
+  selectedTimelineDate,
+  authorName = 'admin'
+}) {
   const [schedulingTaskId, setSchedulingTaskId] = useState(null);
   const [targetTime, setTargetTime] = useState("11:00");
-  // BUG-02 fix: use the currently selected timeline date instead of hardcoded past date
-  const targetDate = selectedTimelineDate || new Date().toISOString().split('T')[0];
+  const [editingId, setEditingId] = useState(null);
+  const [editText, setEditText] = useState('');
+  const targetDate = selectedTimelineDate || getLocalDateISO();
+
+  const normalizedQuery = searchQuery.trim().toLowerCase();
+  const visibleTasks = normalizedQuery
+    ? inboxTasks.filter(
+        (t) =>
+          (t.title || '').toLowerCase().includes(normalizedQuery) ||
+          (t.description || '').toLowerCase().includes(normalizedQuery)
+      )
+    : inboxTasks;
 
   const handleConfirmSchedule = (task) => {
     onScheduleToTimeline(task.id, targetDate, targetTime);
     setSchedulingTaskId(null);
   };
 
-  return (
-    <div className="view-content animate-fade-in" style={{ maxWidth: '640px', margin: '0 auto' }}>
+  if (isLoading) {
+    return (
+      <div className="discord-timeline-feed" style={{ padding: '20px', flex: 1 }}>
+        <div className="skeleton skeleton-card" style={{ height: 110, marginBottom: 16 }} />
+        <div className="skeleton skeleton-card" style={{ height: 180 }} />
+      </div>
+    );
+  }
 
-      <div style={{ textAlign: 'center', padding: 'var(--space-8) var(--space-4) var(--space-6) var(--space-4)' }}>
+  return (
+    <div className="discord-timeline-feed" style={{ padding: '16px 20px', flex: 1, maxWidth: '840px' }}>
+      {/* Welcome Header */}
+      <div className="discord-channel-welcome" style={{ padding: '16px 0 24px 0' }}>
         <div style={{
-          width: '64px',
-          height: '64px',
-          margin: '0 auto var(--space-4) auto',
-          backgroundColor: 'var(--apple-blue-subtle)',
-          borderRadius: 'var(--radius-card)',
+          width: '68px',
+          height: '68px',
+          borderRadius: '50%',
+          backgroundColor: '#4E5058',
           display: 'flex',
           alignItems: 'center',
           justifyContent: 'center',
-          color: 'var(--apple-blue)'
+          color: '#FFFFFF',
+          marginBottom: '12px'
         }}>
-          <Inbox size={30} strokeWidth={1.8} />
+          <Inbox size={36} />
         </div>
-
-        <h2 style={{
-          fontSize: 'var(--text-title-1)',
-          fontWeight: '700',
-          letterSpacing: '-0.025em',
-          marginBottom: 'var(--space-2)',
-          color: 'var(--label-primary)'
-        }}>
+        <h1 style={{ fontSize: '24px', fontWeight: '700', color: '#F2F3F5', margin: '0 0 6px 0', textWrap: 'pretty' }}>
           Unstructured Thoughts
-        </h2>
-
-        <p style={{
-          color: 'var(--label-secondary)',
-          fontSize: 'var(--text-callout)',
-          maxWidth: '420px',
-          margin: '0 auto var(--space-5) auto',
-          lineHeight: '1.45'
-        }}>
+        </h1>
+        <p style={{ fontSize: '14px', color: 'var(--discord-text-secondary)', margin: '0 0 16px 0', lineHeight: 1.4 }}>
           Quickly record incoming tasks and ideas as they occur. Seamlessly assign them to your schedule when you are ready.
         </p>
 
         <button
-          className="btn-primary"
+          type="button"
+          className="discord-btn-primary"
           onClick={() => onOpenAddModal('inbox')}
           id="btn-new-inbox-task"
-          style={{ padding: '10px 20px', borderRadius: 'var(--radius-pill)', gap: 'var(--space-2)' }}
+          style={{
+            display: 'inline-flex',
+            alignItems: 'center',
+            gap: '8px',
+            backgroundColor: '#5865F2',
+            color: '#FFFFFF',
+            border: 'none',
+            padding: '10px 18px',
+            borderRadius: '4px',
+            cursor: 'pointer',
+            fontWeight: '600',
+            fontSize: '14px'
+          }}
         >
           <Plus size={16} strokeWidth={2.5} />
           <span>Capture Thought</span>
         </button>
       </div>
 
-      <div style={{ marginTop: 'var(--space-4)' }}>
-        <div style={{
-          fontSize: 'var(--text-caption)',
-          fontWeight: '600',
-          color: 'var(--label-secondary)',
-          marginBottom: 'var(--space-3)',
-          textTransform: 'uppercase',
-          letterSpacing: '0.04em'
-        }}>
-          Pending Queue ({inboxTasks.length})
-        </div>
+      {/* Date / Section Divider */}
+      <div className="discord-date-divider">
+        <span className="discord-date-label">
+          PENDING QUEUE ({visibleTasks.length})
+        </span>
+      </div>
 
-        {inboxTasks.length === 0 ? (
-          <div className="card" style={{ textAlign: 'center', padding: 'var(--space-8)', color: 'var(--label-secondary)' }}>
-            <div style={{ fontSize: 'var(--text-headline)', fontWeight: '600', color: 'var(--label-primary)', marginBottom: 'var(--space-1)' }}>
+      {/* Message List */}
+      <div style={{ display: 'flex', flexDirection: 'column', gap: '4px' }}>
+        {visibleTasks.length === 0 ? (
+          <div className="card" style={{
+            textAlign: 'center',
+            padding: '36px 20px',
+            backgroundColor: '#2B2D31',
+            borderRadius: '8px',
+            color: 'var(--discord-text-secondary)',
+            margin: '16px 0'
+          }}>
+            <div style={{ fontSize: '16px', fontWeight: '600', color: '#F2F3F5', marginBottom: '4px' }}>
               Your Queue is Clear
             </div>
-            <p style={{ fontSize: 'var(--text-subheadline)' }}>
+            <p style={{ fontSize: '14px', margin: 0 }}>
               No loose thoughts waiting to be triaged.
             </p>
           </div>
         ) : (
-          <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-2)' }}>
-            {inboxTasks.map((task) => (
+          visibleTasks.map((task) => {
+            const isScheduling = schedulingTaskId === task.id;
+
+            return (
               <div
                 key={task.id}
-                className="card"
-                style={{ padding: 'var(--space-4) var(--space-5)' }}
+                className="discord-message-row"
+                style={{ padding: '8px 16px', borderRadius: '4px' }}
+                onContextMenu={(e) => {
+                  if (onContextMenuTask) {
+                    e.preventDefault();
+                    onContextMenuTask(e, task);
+                  }
+                }}
               >
-                <div style={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', gap: 'var(--space-3)' }}>
-                  <div style={{ flex: 1, minWidth: 0 }}>
-                    <h4 style={{
-                      fontSize: 'var(--text-headline)',
-                      fontWeight: '600',
-                      marginBottom: '3px',
-                      color: 'var(--label-primary)'
-                    }}>
-                      {task.title}
-                    </h4>
-                    {task.description && (
-                      <p style={{
-                        fontSize: 'var(--text-subheadline)',
-                        color: 'var(--label-secondary)',
-                        marginBottom: 'var(--space-2)'
-                      }}>
-                        {task.description}
-                      </p>
-                    )}
+                <div className="discord-message-avatar">
+                  <Inbox size={18} />
+                </div>
 
-                    <div style={{ display: 'flex', alignItems: 'center', gap: 'var(--space-2)', marginTop: 'var(--space-2)' }}>
-                      <span className="tag-chip">
-                        {task.category || 'General'}
-                      </span>
-                      <span className="tag-chip tag-orange">
-                        {task.energy_points || 2} EP
-                      </span>
-                    </div>
+                <div className="discord-message-content">
+                  <div className="discord-message-header">
+                    <span className="discord-message-author">{authorName}</span>
+                    <span className="discord-app-badge">APP</span>
+                    <span className="discord-message-timestamp">Inbox Thought</span>
                   </div>
 
-                  <div style={{ display: 'flex', alignItems: 'center', gap: 'var(--space-2)' }}>
-                    {schedulingTaskId === task.id ? (
-                      <div style={{
-                        display: 'flex',
-                        alignItems: 'center',
-                        gap: 'var(--space-1)',
-                        backgroundColor: 'var(--system-fill)',
-                        padding: '3px 6px',
-                        borderRadius: 'var(--radius-control)'
-                      }}>
+                  <div className="discord-message-body">
+                    {editingId === task.id ? (
+                      <input
+                        type="text"
+                        className="discord-edit-input"
+                        value={editText}
+                        aria-label="Edit thought title"
+                        onChange={(e) => setEditText(e.target.value)}
+                        onKeyDown={(e) => {
+                          if (e.key === 'Enter' && editText.trim()) {
+                            e.preventDefault();
+                            if (onEditTask) onEditTask(task.id, editText.trim());
+                            setEditingId(null);
+                          } else if (e.key === 'Escape') {
+                            e.preventDefault();
+                            setEditingId(null);
+                          }
+                        }}
+                        onBlur={() => setEditingId(null)}
+                        autoFocus
+                      />
+                    ) : (
+                      <span className="discord-message-text" style={{ fontWeight: '500' }}>
+                        {task.title}
+                      </span>
+                    )}
+                  </div>
+
+                  {task.description && (
+                    <p style={{ color: 'var(--discord-text-secondary)', fontSize: '13px', margin: '4px 0 0 0' }}>
+                      {task.description}
+                    </p>
+                  )}
+
+                  {/* Scheduling Action Box */}
+                  {isScheduling ? (
+                    <div style={{
+                      marginTop: '10px',
+                      padding: '12px',
+                      backgroundColor: '#1E1F22',
+                      borderRadius: '6px',
+                      display: 'flex',
+                      alignItems: 'center',
+                      gap: '12px',
+                      flexWrap: 'wrap'
+                    }}>
+                      <div style={{ display: 'flex', alignItems: 'center', gap: '6px', color: '#DBDEE1', fontSize: '13px' }}>
+                        <Clock size={14} color="#5865F2" />
+                        <span>Schedule at:</span>
                         <input
                           type="time"
                           value={targetTime}
                           onChange={(e) => setTargetTime(e.target.value)}
-                          style={{ padding: '4px 6px', fontSize: 'var(--text-caption)', width: '85px' }}
+                          className="discord-settings-input"
+                          style={{ width: '100px', height: '32px', padding: '0 6px', fontSize: '13px' }}
                         />
-                        <button
-                          className="btn-primary"
-                          style={{ padding: '4px 10px', fontSize: 'var(--text-caption)' }}
-                          onClick={() => handleConfirmSchedule(task)}
-                        >
-                          OK
-                        </button>
-                        <button
-                          style={{ color: 'var(--label-secondary)', fontSize: 'var(--text-caption-2)', padding: '4px 6px' }}
-                          onClick={() => setSchedulingTaskId(null)}
-                          title="Cancel"
-                        >
-                          ✕
-                        </button>
                       </div>
-                    ) : (
                       <button
-                        className="btn-secondary"
-                        style={{ padding: '6px 12px', fontSize: 'var(--text-footnote)' }}
-                        onClick={() => setSchedulingTaskId(task.id)}
-                        title="Assign to daily schedule"
+                        type="button"
+                        className="discord-btn-primary"
+                        onClick={() => handleConfirmSchedule(task)}
+                        style={{ padding: '6px 14px', fontSize: '12px' }}
                       >
-                        <span>Schedule</span>
-                        <ArrowRight size={12} strokeWidth={2} />
+                        Confirm Schedule
                       </button>
-                    )}
+                      <button
+                        type="button"
+                        onClick={() => setSchedulingTaskId(null)}
+                        style={{
+                          background: 'transparent',
+                          border: 'none',
+                          color: 'var(--discord-text-secondary)',
+                          cursor: 'pointer',
+                          fontSize: '12px'
+                        }}
+                      >
+                        Cancel
+                      </button>
+                    </div>
+                  ) : (
+                    <div style={{ marginTop: '8px', display: 'flex', gap: '8px' }}>
+                      <button
+                        type="button"
+                        onClick={() => setSchedulingTaskId(task.id)}
+                        className="discord-tag-pill"
+                        style={{
+                          display: 'inline-flex',
+                          alignItems: 'center',
+                          gap: '6px',
+                          border: 'none',
+                          cursor: 'pointer',
+                          backgroundColor: '#2B2D31',
+                          color: 'var(--discord-mention-text)'
+                        }}
+                      >
+                        <Calendar size={12} />
+                        <span>Schedule to Timeline</span>
+                      </button>
+                    </div>
+                  )}
+                </div>
 
+                <div className="discord-hover-actions" role="toolbar" aria-label="Task actions">
+                  {onToggleComplete && (
                     <button
-                      onClick={() => onDeleteTask(task.id)}
-                      style={{ color: 'var(--label-tertiary)', padding: '6px' }}
-                      title="Delete thought"
-                      aria-label="Delete"
+                      type="button"
+                      className="discord-action-btn"
+                      onClick={() => onToggleComplete(task)}
+                      title="Mark Complete"
+                      aria-label="Mark Complete"
                     >
-                      <Trash2 size={15} strokeWidth={1.8} />
+                      <Check size={15} aria-hidden="true" />
                     </button>
-                  </div>
+                  )}
+                  {onEditTask && (
+                    <button
+                      type="button"
+                      className="discord-action-btn"
+                      onClick={() => {
+                        setEditingId(task.id);
+                        setEditText(task.title || '');
+                      }}
+                      title="Edit task"
+                      aria-label="Edit task"
+                    >
+                      <Edit3 size={15} aria-hidden="true" />
+                    </button>
+                  )}
+                  <button
+                    type="button"
+                    className="discord-action-btn action-danger"
+                    onClick={() => onDeleteTask(task.id)}
+                    title="Delete task"
+                    aria-label="Delete task"
+                  >
+                    <Trash2 size={15} aria-hidden="true" />
+                  </button>
                 </div>
               </div>
-            ))}
-          </div>
+            );
+          })
         )}
       </div>
     </div>

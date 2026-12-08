@@ -1,9 +1,9 @@
 /* -----------------------------------------------------------------------------
- * Lumina Sovereign OS — Master CSS Entrypoint
- * Apple Human Interface Guidelines Design System
+ * Lumina Sovereign OS - Master CSS Entrypoint
+ * Discord Desktop (Ash Dark Standard) Design System
  * ----------------------------------------------------------------------------- */
 
-@import './styles/tokens.css';
-@import './styles/base.css';
-@import './styles/components.css';
-@import './styles/responsive.css';
+@import './styles/discord-tokens.css';
+@import './styles/discord-layout.css';
+@import './styles/discord-components.css';
+@import './styles/discord-views.css';

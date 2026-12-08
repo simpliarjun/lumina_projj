@@ -39,4 +39,29 @@ describe('TaskModal Component', () => {
     expect(savedData.status).toBe('inbox');
     expect(onCloseMock).toHaveBeenCalledTimes(1);
   });
+
+  it('Critical #4: syncs defaultStatus and resets form state when re-opened with a different status', () => {
+    const onSaveMock = vi.fn();
+    const { rerender } = render(
+      <TaskModal isOpen={true} onClose={vi.fn()} onSave={onSaveMock} defaultStatus="scheduled" />
+    );
+
+    const firstInput = screen.getByLabelText(/title/i);
+    fireEvent.change(firstInput, { target: { value: 'Old title text' } });
+
+    rerender(
+      <TaskModal isOpen={false} onClose={vi.fn()} onSave={onSaveMock} defaultStatus="scheduled" />
+    );
+    rerender(
+      <TaskModal isOpen={true} onClose={vi.fn()} onSave={onSaveMock} defaultStatus="inbox" />
+    );
+
+    const secondInput = screen.getByLabelText(/title/i);
+    expect(secondInput.value).toBe('');
+    fireEvent.change(secondInput, { target: { value: 'Fresh inbox thought' } });
+    fireEvent.click(screen.getByRole('button', { name: /save thought/i }));
+
+    expect(onSaveMock).toHaveBeenCalledTimes(1);
+    expect(onSaveMock.mock.calls[0][0].status).toBe('inbox');
+  });
 });

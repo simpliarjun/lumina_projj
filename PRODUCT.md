@@ -1,30 +1,38 @@
-# PRODUCT.md: Lumina Sovereign AI OS
+# Lumina Sovereign OS (Discord Desktop Edition)
 
-## 1. Product Truth & Identity
-Lumina is a sovereign, local-first personal operating system for independent software engineers, researchers, and technical creators. It unifies project time management, client sponsorship CRM, revenue forecasting, and capacity load prediction into an air-gapped desktop interface.
+## Product Overview
+Lumina Sovereign OS is an air-gapped, privacy-preserving, local-first operating system for independent creators and builders. This edition renders Lumina's complete feature set natively within a pixel-accurate Discord Desktop (Ash Dark standard) interface.
 
-## 2. Target Persona & Usage Scene
-- **User**: Solo technical founders, independent open-source maintainers, and developer-educators.
-- **Core Problem**: Freelance burnout caused by chaotic task scheduling, unpriced sponsorship briefs, fragmented client communications, and heavy cloud telemetry leakage.
-- **Operating Promise**: 100% on-device operation. No external API keys mandatory. Zero cloud data transit for core productivity.
+## User & Experience Goals
+- **Familiarity**: 100% compliance with Discord's desktop interaction paradigms (guild rail, channels, IRC-style stream, user dock, full-screen settings overlay, quick switcher).
+- **Zero Overhead**: Keyboard-driven navigation (`Ctrl+K`, `Alt+Up/Down`, `Ctrl+U`, `Ctrl+F`, `Esc`).
+- **Data Sovereignty**: 100% on-device SQLite storage, local differential privacy, zero cloud telemetry leakage.
 
-## 3. Core Capability Modules
-1. **Focus Timeline & Triage Queue (`/` & `/inbox`)**:
-   - Circadian day-picker schedule with 8pt visual rhythm.
-   - Deterministic task prioritization index based on urgency, historical velocity, client importance, and revenue.
-2. **Biometric Capacity Load Engine (`/ai`)**:
-   - Pure-Python deterministic fatigue risk calculation combining 14-day exponential moving averages (EMA) and keystroke velocity z-scores.
-   - Ambient status feedback without jarring UI interruptions.
-3. **Creator Business Suite (`/studio`, `/brands`, `/trends`, `/finance`)**:
-   - K-means content performance clustering and content ideation backlog.
-   - Algorithmic sponsorship rate card formulation based on Effective Hourly Rate (EHR) and niche CPM floors.
-   - Monthly revenue run-rate tracking and client accounts receivable ledger.
-4. **Sovereign Privacy Vault & Audit (`/privacy`, `/settings`)**:
-   - Zero-knowledge telemetry toggles.
-   - Local document search using pure-Python BM25/TF-IDF retrieval over local SQLite records.
-   - Full data portability with complete JSON export and overwrite-import.
+## Core Modules Mapped to Discord Primitives
+1. **Lumina OS Guild**:
+   - `# today-schedule` (Timeline and daily agenda stream)
+   - `# inbox-capture` (Quick capture inbox queue)
+   - `# overload-replan` (Computational Rest & Replan engine)
+   - `# capacity-load` (Biometric & telemetry load monitoring)
+2. **Sovereign AI Guild**:
+   - `# socratic-scoping` (Project decomposition & milestone generator)
+   - `# dp-rag-vault` (Differential privacy document retrieval)
+   - `# tone-guard` (Emotional tone analysis & rewrite)
+3. **Creator Studio Guild**:
+   - `# video-clustering` (Content ideas & clustering)
+   - `# trend-radar` (Velocity & market trends)
+   - `# brand-sponsorships` (Rate floor formulation & media kit)
+   - `# omnichannel-sync` (Social media analytics)
+   - `# campaigns-crm` (Marketing campaigns & ROI)
+4. **Sovereign Vault Guild**:
+   - `# client-crm` (Client management & hourly rates)
+   - `# revenue-forecast` (Runway, EHR, and ARR tracking)
+   - `# privacy-vault` (Cryptographic key rotation & audit verification)
+   - `# admin-control-plane` (User management, security logs, maintenance)
 
-## 4. Invariants & Non-Negotiables
-- **Data Sovereignty**: SQLite database with WAL mode running locally.
-- **Zero Mock Fallacy**: No silent mock simulations disguised as real AI; all demo data is explicitly flagged and opt-in.
-- **Zero Bloat**: No heavy deep learning dependencies (no PyTorch, no OpenCV, no scikit-learn).
+## Navigation Architecture
+- **72px Left Rail**: Server / Guild navigation with circle-to-squircle morphing icons, white pills, and mention counters.
+- **240px Sidebar**: Collapsible category groups, channel rows, and 52px bottom user dock.
+- **Fluid Center Canvas**: 48px header, flat IRC-style stream (no chat bubbles), floating hover action bars, and bottom composer.
+- **240px Right Panel**: Categorized member/co-pilot list with presence dots and 300px profile popouts.
+- **Settings Overlay**: Full-screen Discord Settings with left navigation rail and circular ESC button.

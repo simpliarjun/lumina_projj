@@ -1,11 +1,11 @@
 {
-  "name": "Luminia Sovereign OS",
-  "short_name": "Luminia",
-  "description": "Local-first productivity and telemetry OS for sovereign workers.",
+  "name": "Lumina Sovereign OS",
+  "short_name": "Lumina",
+  "description": "Privacy-Preserving Local-First AI Operating System (Discord Ash Dark Edition)",
   "start_url": "/",
   "display": "standalone",
-  "background_color": "#F5F5F7",
-  "theme_color": "#0071E3",
+  "background_color": "#1E1F22",
+  "theme_color": "#5865F2",
   "icons": [
     {
       "src": "/favicon.svg",

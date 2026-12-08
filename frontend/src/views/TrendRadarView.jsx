@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useCallback } from 'react';
+import FocusTrap from 'focus-trap-react';
 import {
   Flame, RefreshCw, Sparkles,
   ExternalLink, CheckCircle2, X
@@ -94,7 +95,7 @@ export default function TrendRadarView() {
           padding: '12px 20px', borderRadius: 'var(--radius-sm)',
           background: toast.type === 'error' ? 'var(--apple-red)' : 'var(--apple-green)',
           color: '#ffffff', fontWeight: 600, fontSize: 'var(--text-subheadline)',
-          boxShadow: '0 12px 32px rgba(0,0,0,0.3)', backdropFilter: 'blur(15px)'
+          boxShadow: '0 12px 32px rgba(0,0,0,0.45)'
         }}>
           {toast.message}
         </div>
@@ -129,10 +130,10 @@ export default function TrendRadarView() {
 
       {/* Hero Editorial Card (Apple News Style) */}
       {heroTrend && (
-        <div className="card glass-panel" style={{
-          padding: '32px', marginBottom: 'var(--space-6)',
-          background: 'linear-gradient(135deg, rgba(0, 113, 227, 0.12) 0%, rgba(175, 82, 222, 0.08) 100%)',
-          border: '1px solid rgba(0, 113, 227, 0.25)', borderRadius: 'var(--radius-xl)'
+        <div className="card" style={{
+          padding: '28px', marginBottom: 'var(--space-6)',
+          backgroundColor: 'var(--discord-sidebar)',
+          border: '1px solid var(--discord-blurple)', borderRadius: 'var(--radius-xl)'
         }}>
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: 12 }}>
             <div style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
@@ -181,7 +182,7 @@ export default function TrendRadarView() {
       )}
 
       {/* Grid of Trends */}
-      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(340px, 1fr))', gap: 'var(--space-5)' }}>
+      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(min(100%, 280px), 1fr))', gap: 'var(--space-5)' }}>
         {remainingTrends.map(t => {
           const isAscent = t.opportunity_phase === 'Early Ascent';
           const isPeak = t.opportunity_phase === 'Peak Saturation';
@@ -232,17 +233,27 @@ export default function TrendRadarView() {
 
       {/* Brief Preview Modal */}
       {briefModalData && (
-        <div className="auth-overlay" onClick={() => setBriefModalData(null)}>
-          <div className="auth-container" onClick={e => e.stopPropagation()} style={{ maxWidth: 600 }}>
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 16 }}>
-              <div>
-                <span className="tag-chip tag-green" style={{ marginBottom: 4 }}>
-                  <CheckCircle2 size={12} style={{ marginRight: 4 }} /> Injected into Creator Kanban
-                </span>
-                <h2 style={{ fontSize: 'var(--text-title-3)', fontWeight: 700 }}>Content Brief Generated</h2>
+        <FocusTrap focusTrapOptions={{ allowOutsideClick: true, escapeDeactivates: true, onDeactivate: () => setBriefModalData(null) }}>
+          <div className="auth-overlay" onClick={() => setBriefModalData(null)}>
+            <div
+              className="auth-container"
+              role="dialog"
+              aria-modal="true"
+              aria-label="Content Brief Generated"
+              onClick={e => e.stopPropagation()}
+              style={{ maxWidth: 600 }}
+            >
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 16 }}>
+                <div>
+                  <span className="tag-chip tag-green" style={{ marginBottom: 4 }}>
+                    <CheckCircle2 size={12} style={{ marginRight: 4 }} /> Injected into Creator Kanban
+                  </span>
+                  <h2 style={{ fontSize: 'var(--text-title-3)', fontWeight: 700 }}>Content Brief Generated</h2>
+                </div>
+                <button type="button" className="discord-icon-button" aria-label="Close" onClick={() => setBriefModalData(null)}>
+                  <X size={18} aria-hidden="true" />
+                </button>
               </div>
-              <button onClick={() => setBriefModalData(null)}><X size={18} /></button>
-            </div>
 
             <div style={{ marginBottom: 16 }}>
               <div style={{ fontWeight: 600, fontSize: 'var(--text-headline)', marginBottom: 6 }}>
@@ -275,10 +286,11 @@ export default function TrendRadarView() {
             </div>
 
             <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 10 }}>
-              <button className="btn-primary" onClick={() => setBriefModalData(null)}>Done</button>
+              <button type="button" className="btn-primary" onClick={() => setBriefModalData(null)}>Done</button>
+            </div>
             </div>
           </div>
-        </div>
+        </FocusTrap>
       )}
     </div>
   );

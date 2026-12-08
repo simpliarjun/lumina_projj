@@ -18,9 +18,18 @@ export default function SubtasksModal({ isOpen, onClose, task, onToggleSubtask, 
   };
 
   return (
-    <FocusTrap active={isOpen}>
+    <FocusTrap
+      active={isOpen}
+      focusTrapOptions={{ allowOutsideClick: true, escapeDeactivates: true, onDeactivate: onClose }}
+    >
       <div className="modal-overlay" onClick={onClose}>
-        <div className="modal-sheet" onClick={e => e.stopPropagation()}>
+        <div
+          className="modal-sheet"
+          role="dialog"
+          aria-modal="true"
+          aria-label="Subtasks Checklist"
+          onClick={e => e.stopPropagation()}
+        >
         <div className="modal-sheet-header">
           <div>
             <span style={{ fontSize: 'var(--text-caption)', color: 'var(--apple-blue)', fontWeight: '600', textTransform: 'uppercase', letterSpacing: '0.04em' }}>
@@ -44,21 +53,25 @@ export default function SubtasksModal({ isOpen, onClose, task, onToggleSubtask, 
               </div>
             ) : (
               subtasks.map((st) => (
-                <div
+                <button
                   key={st.id}
+                  type="button"
                   onClick={() => onToggleSubtask(task.id, st.id)}
+                  aria-pressed={Boolean(st.completed)}
                   style={{
+                    width: '100%',
+                    border: 'none',
+                    textAlign: 'left',
                     display: 'flex',
                     alignItems: 'center',
                     gap: 'var(--space-3)',
                     padding: 'var(--space-3) var(--space-4)',
                     backgroundColor: 'var(--system-fill)',
                     borderRadius: 'var(--radius-control)',
-                    cursor: 'pointer',
-                    userSelect: 'none'
+                    cursor: 'pointer'
                   }}
                 >
-                  <div className={`completion-check-ring ${st.completed ? 'checked' : ''}`}>
+                  <div className={`completion-check-ring ${st.completed ? 'checked' : ''}`} aria-hidden="true">
                     {st.completed && <Check size={12} strokeWidth={3} />}
                   </div>
                   <span style={{
@@ -68,7 +81,7 @@ export default function SubtasksModal({ isOpen, onClose, task, onToggleSubtask, 
                   }}>
                     {st.title}
                   </span>
-                </div>
+                </button>
               ))
             )}
           </div>

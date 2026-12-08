@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useCallback } from 'react';
+import FocusTrap from 'focus-trap-react';
 import {
   Sparkles, TrendingUp, Clock, Eye,
   Plus, Calendar, ArrowRight, Zap, RefreshCw,
@@ -161,10 +162,10 @@ export default function CreatorStudioView() {
         fetchData();
       } else {
         const err = await res.json();
-        alert(err.detail || 'Ingestion failed');
+        showToast(err.detail || 'Ingestion failed', 'error');
       }
     } catch (e) {
-      alert('Parse error: ' + e.message);
+      showToast('Parse error: ' + e.message, 'error');
     }
   };
 
@@ -199,9 +200,9 @@ export default function CreatorStudioView() {
         <div style={{
           position: 'fixed', top: 24, right: 24, zIndex: 9999,
           padding: '12px 20px', borderRadius: 'var(--radius-sm)',
-          background: toast.type === 'error' ? 'var(--apple-red)' : 'var(--apple-green)',
+          background: toast.type === 'error' ? '#DA373C' : '#1F7A3F',
           color: '#ffffff', fontWeight: 600, fontSize: 'var(--text-subheadline)',
-          boxShadow: '0 12px 32px rgba(0,0,0,0.3)', backdropFilter: 'blur(15px)'
+          boxShadow: '0 12px 32px rgba(0,0,0,0.45)'
         }}>
           {toast.message}
         </div>
@@ -355,7 +356,7 @@ export default function CreatorStudioView() {
           })}
         </div>
 
-        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(320px, 1fr))', gap: 'var(--space-4)' }}>
+        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(min(100%, 270px), 1fr))', gap: 'var(--space-4)' }}>
           {ideas.filter(i => i.status === activeIdeaTab).map(idea => {
             const ep = idea.energy_points || 3;
             const epColor = ep <= 3 ? 'var(--apple-green)' : ep <= 6 ? 'var(--apple-orange)' : 'var(--apple-red)';
@@ -415,17 +416,27 @@ export default function CreatorStudioView() {
 
       {/* Script & Hook Slide-out Sheet / Modal */}
       {selectedIdea && (
-        <div className="auth-overlay" onClick={() => setSelectedIdea(null)}>
-          <div className="auth-container" onClick={e => e.stopPropagation()} style={{ maxWidth: 640 }}>
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 16 }}>
-              <div>
-                <span className="tag-chip" style={{ color: 'var(--apple-blue)', marginBottom: 4 }}>
-                  {selectedIdea.format_type.toUpperCase()} · {selectedIdea.energy_points} EP
-                </span>
-                <h2 style={{ fontSize: 'var(--text-title-3)', fontWeight: 700 }}>{selectedIdea.title}</h2>
+        <FocusTrap focusTrapOptions={{ allowOutsideClick: true, escapeDeactivates: true, onDeactivate: () => setSelectedIdea(null) }}>
+          <div className="auth-overlay" onClick={() => setSelectedIdea(null)}>
+            <div
+              className="auth-container"
+              role="dialog"
+              aria-modal="true"
+              aria-label={selectedIdea.title}
+              onClick={e => e.stopPropagation()}
+              style={{ maxWidth: 640 }}
+            >
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 16 }}>
+                <div>
+                  <span className="tag-chip" style={{ color: 'var(--apple-blue)', marginBottom: 4 }}>
+                    {selectedIdea.format_type.toUpperCase()} · {selectedIdea.energy_points} EP
+                  </span>
+                  <h2 style={{ fontSize: 'var(--text-title-3)', fontWeight: 700 }}>{selectedIdea.title}</h2>
+                </div>
+                <button type="button" className="discord-icon-button" aria-label="Close" onClick={() => setSelectedIdea(null)}>
+                  <X size={18} aria-hidden="true" />
+                </button>
               </div>
-              <button onClick={() => setSelectedIdea(null)}><X size={18} /></button>
-            </div>
 
             {/* A/B 3-Second Hook Matrix */}
             <div style={{ marginBottom: 16 }}>
@@ -484,28 +495,39 @@ export default function CreatorStudioView() {
             </div>
 
             <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 10 }}>
-              <button className="btn-secondary" onClick={() => setSelectedIdea(null)}>Close</button>
-              <button className="btn-primary" onClick={() => handleInjectTimeline(selectedIdea.id)}>
+              <button type="button" className="btn-secondary" onClick={() => setSelectedIdea(null)}>Close</button>
+              <button type="button" className="btn-primary" onClick={() => handleInjectTimeline(selectedIdea.id)}>
                 <Calendar size={14} /> Inject into Circadian Timeline
               </button>
             </div>
+            </div>
           </div>
-        </div>
+        </FocusTrap>
       )}
 
       {/* Cognitive Ideation Modal */}
       {showGenerateModal && (
-        <div className="auth-overlay" onClick={() => setShowGenerateModal(false)}>
-          <div className="auth-container" onClick={e => e.stopPropagation()} style={{ maxWidth: 680 }}>
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 16 }}>
-              <div>
-                <h2 style={{ fontSize: 'var(--text-title-3)', fontWeight: 700 }}>Cognitive Content Ideator</h2>
-                <p style={{ fontSize: 'var(--text-footnote)', color: 'var(--label-secondary)' }}>
-                  Generates formats paced by current Bi-LSTM cognitive capacity load
-                </p>
+        <FocusTrap focusTrapOptions={{ allowOutsideClick: true, escapeDeactivates: true, onDeactivate: () => setShowGenerateModal(false) }}>
+          <div className="auth-overlay" onClick={() => setShowGenerateModal(false)}>
+            <div
+              className="auth-container"
+              role="dialog"
+              aria-modal="true"
+              aria-label="Cognitive Content Ideator"
+              onClick={e => e.stopPropagation()}
+              style={{ maxWidth: 680 }}
+            >
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 16 }}>
+                <div>
+                  <h2 style={{ fontSize: 'var(--text-title-3)', fontWeight: 700 }}>Cognitive Content Ideator</h2>
+                  <p style={{ fontSize: 'var(--text-footnote)', color: 'var(--label-secondary)' }}>
+                    Generates formats paced by current Bi-LSTM cognitive capacity load
+                  </p>
+                </div>
+                <button type="button" className="discord-icon-button" aria-label="Close" onClick={() => setShowGenerateModal(false)}>
+                  <X size={18} aria-hidden="true" />
+                </button>
               </div>
-              <button onClick={() => setShowGenerateModal(false)}><X size={18} /></button>
-            </div>
 
             <div style={{ marginBottom: 16 }}>
               <label className="form-label" style={{ marginBottom: 6, display: 'block', fontSize: 'var(--text-caption)', fontWeight: 600 }}>
@@ -570,18 +592,29 @@ export default function CreatorStudioView() {
                 ))}
               </div>
             )}
+            </div>
           </div>
-        </div>
+        </FocusTrap>
       )}
 
       {/* Ingestion Modal */}
       {showIngestModal && (
-        <div className="auth-overlay" onClick={() => setShowIngestModal(false)}>
-          <div className="auth-container" onClick={e => e.stopPropagation()} style={{ maxWidth: 560 }}>
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 16 }}>
-              <h2 style={{ fontSize: 'var(--text-title-3)', fontWeight: 700 }}>Ingest YouTube Telemetry</h2>
-              <button onClick={() => setShowIngestModal(false)}><X size={18} /></button>
-            </div>
+        <FocusTrap focusTrapOptions={{ allowOutsideClick: true, escapeDeactivates: true, onDeactivate: () => setShowIngestModal(false) }}>
+          <div className="auth-overlay" onClick={() => setShowIngestModal(false)}>
+            <div
+              className="auth-container"
+              role="dialog"
+              aria-modal="true"
+              aria-label="Ingest YouTube Telemetry"
+              onClick={e => e.stopPropagation()}
+              style={{ maxWidth: 560 }}
+            >
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 16 }}>
+                <h2 style={{ fontSize: 'var(--text-title-3)', fontWeight: 700 }}>Ingest YouTube Telemetry</h2>
+                <button type="button" className="discord-icon-button" aria-label="Close" onClick={() => setShowIngestModal(false)}>
+                  <X size={18} aria-hidden="true" />
+                </button>
+              </div>
             <div className="segmented-control" style={{ marginBottom: 16 }}>
               <button className={`segmented-option ${ingestFormat === 'json' ? 'active' : ''}`}
                 onClick={() => setIngestFormat('json')}>JSON</button>
@@ -599,13 +632,14 @@ export default function CreatorStudioView() {
               style={{ fontFamily: 'var(--font-mono)', fontSize: 'var(--text-caption)', width: '100%', marginBottom: 16 }}
             />
             <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 10 }}>
-              <button className="btn-secondary" onClick={() => setShowIngestModal(false)}>Cancel</button>
-              <button className="btn-primary" onClick={handleIngest} disabled={!ingestText.trim()}>
+              <button type="button" className="btn-secondary" onClick={() => setShowIngestModal(false)}>Cancel</button>
+              <button type="button" className="btn-primary" onClick={handleIngest} disabled={!ingestText.trim()}>
                 Import & Re-Cluster
               </button>
             </div>
+            </div>
           </div>
-        </div>
+        </FocusTrap>
       )}
     </div>
   );

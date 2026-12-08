@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useCallback } from 'react';
+import FocusTrap from 'focus-trap-react';
 import {
   CheckCircle2, Send, Sparkles,
   Award, X
@@ -108,7 +109,7 @@ export default function BrandRadarView() {
           padding: '12px 20px', borderRadius: 'var(--radius-sm)',
           background: toast.type === 'error' ? 'var(--apple-red)' : 'var(--apple-green)',
           color: '#ffffff', fontWeight: 600, fontSize: 'var(--text-subheadline)',
-          boxShadow: '0 12px 32px rgba(0,0,0,0.3)', backdropFilter: 'blur(15px)'
+          boxShadow: '0 12px 32px rgba(0,0,0,0.45)'
         }}>
           {toast.message}
         </div>
@@ -128,10 +129,11 @@ export default function BrandRadarView() {
       </div>
 
       {/* Dynamic Rate Card Banner */}
-      <div className="card glass-panel" style={{
+      <div className="card" style={{
         marginBottom: 'var(--space-6)',
-        background: 'linear-gradient(135deg, rgba(52, 199, 89, 0.08) 0%, rgba(0, 113, 227, 0.08) 100%)',
-        border: '1px solid rgba(52, 199, 89, 0.25)', borderRadius: 'var(--radius-lg)'
+        backgroundColor: 'var(--discord-sidebar)',
+        border: '1px solid #248046',
+        borderRadius: 'var(--radius-lg)'
       }}>
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 16 }}>
           <div>
@@ -182,7 +184,7 @@ export default function BrandRadarView() {
       </div>
 
       {/* Brand Campaigns Grid */}
-      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(360px, 1fr))', gap: 'var(--space-5)' }}>
+      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(min(100%, 300px), 1fr))', gap: 'var(--space-5)' }}>
         {campaigns.map(camp => {
           const isContracted = camp.outreach_status === 'contracted';
           const isPitched = camp.outreach_status === 'pitched';
@@ -262,20 +264,30 @@ export default function BrandRadarView() {
 
       {/* Tone Guard Pitch Modal */}
       {pitchData && (
-        <div className="auth-overlay" onClick={() => setPitchData(null)}>
-          <div className="auth-container" onClick={e => e.stopPropagation()} style={{ maxWidth: 640 }}>
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 16 }}>
-              <div>
-                <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-                  <h2 style={{ fontSize: 'var(--text-title-3)', fontWeight: 700 }}>Outreach Pitch Generator</h2>
-                  <span className="status-pill active">{pitchData.tone_label}</span>
+        <FocusTrap focusTrapOptions={{ allowOutsideClick: true, escapeDeactivates: true, onDeactivate: () => setPitchData(null) }}>
+          <div className="auth-overlay" onClick={() => setPitchData(null)}>
+            <div
+              className="auth-container"
+              role="dialog"
+              aria-modal="true"
+              aria-label="Outreach Pitch Generator"
+              onClick={e => e.stopPropagation()}
+              style={{ maxWidth: 640 }}
+            >
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 16 }}>
+                <div>
+                  <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+                    <h2 style={{ fontSize: 'var(--text-title-3)', fontWeight: 700 }}>Outreach Pitch Generator</h2>
+                    <span className="status-pill active">{pitchData.tone_label}</span>
+                  </div>
+                  <p style={{ fontSize: 'var(--text-footnote)', color: 'var(--label-secondary)' }}>
+                    Tone Guard verified: Friction risk score {pitchData.friction_risk_score} (Optimal)
+                  </p>
                 </div>
-                <p style={{ fontSize: 'var(--text-footnote)', color: 'var(--label-secondary)' }}>
-                  Tone Guard verified: Friction risk score {pitchData.friction_risk_score} (Optimal)
-                </p>
+                <button type="button" className="discord-icon-button" aria-label="Close" onClick={() => setPitchData(null)}>
+                  <X size={18} aria-hidden="true" />
+                </button>
               </div>
-              <button onClick={() => setPitchData(null)}><X size={18} /></button>
-            </div>
 
             <div style={{
               background: 'var(--system-fill)', padding: '12px 16px', borderRadius: 'var(--radius-sm)',
@@ -293,16 +305,16 @@ export default function BrandRadarView() {
               style={{ fontFamily: 'var(--font-mono)', fontSize: 'var(--text-caption)', lineHeight: 1.5, width: '100%', marginBottom: 16 }}
             />
 
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-              <button className="btn-secondary" onClick={() => {
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 10, flexWrap: 'wrap' }}>
+              <button type="button" className="btn-secondary" onClick={() => {
                 navigator.clipboard.writeText(pitchData.pitch_draft);
                 showToast('Pitch copied to clipboard');
               }}>
                 Copy to Clipboard
               </button>
               <div style={{ display: 'flex', gap: 10 }}>
-                <button className="btn-secondary" onClick={() => setPitchData(null)}>Close</button>
-                <button className="btn-primary" onClick={() => {
+                <button type="button" className="btn-secondary" onClick={() => setPitchData(null)}>Close</button>
+                <button type="button" className="btn-primary" onClick={() => {
                   handleUpdateStatus(pitchData.campaign_id, 'pitched');
                   setPitchData(null);
                 }}>
@@ -310,27 +322,38 @@ export default function BrandRadarView() {
                 </button>
               </div>
             </div>
+            </div>
           </div>
-        </div>
+        </FocusTrap>
       )}
 
       {/* Media Kit Modal */}
       {showMediaKit && mediaKit && (
-        <div className="auth-overlay" onClick={() => setShowMediaKit(false)}>
-          <div className="auth-container" onClick={e => e.stopPropagation()} style={{ maxWidth: 700 }}>
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 20 }}>
-              <div>
-                <div style={{ fontSize: 'var(--text-caption)', color: 'var(--apple-blue)', fontWeight: 700, textTransform: 'uppercase' }}>
-                  Verified Edge Telemetry
+        <FocusTrap focusTrapOptions={{ allowOutsideClick: true, escapeDeactivates: true, onDeactivate: () => setShowMediaKit(false) }}>
+          <div className="auth-overlay" onClick={() => setShowMediaKit(false)}>
+            <div
+              className="auth-container"
+              role="dialog"
+              aria-modal="true"
+              aria-label="Verified Media Kit"
+              onClick={e => e.stopPropagation()}
+              style={{ maxWidth: 700 }}
+            >
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 20 }}>
+                <div>
+                  <div style={{ fontSize: 'var(--text-caption)', color: 'var(--apple-blue)', fontWeight: 700, textTransform: 'uppercase' }}>
+                    Verified Edge Telemetry
+                  </div>
+                  <h2 style={{ fontSize: 'var(--text-title-2)', fontWeight: 700 }}>{mediaKit.channel_title}</h2>
+                  <p style={{ fontSize: 'var(--text-subheadline)', color: 'var(--label-secondary)' }}>{mediaKit.tagline}</p>
                 </div>
-                <h2 style={{ fontSize: 'var(--text-title-2)', fontWeight: 700 }}>{mediaKit.channel_title}</h2>
-                <p style={{ fontSize: 'var(--text-subheadline)', color: 'var(--label-secondary)' }}>{mediaKit.tagline}</p>
+                <button type="button" className="discord-icon-button" aria-label="Close" onClick={() => setShowMediaKit(false)}>
+                  <X size={18} aria-hidden="true" />
+                </button>
               </div>
-              <button onClick={() => setShowMediaKit(false)}><X size={18} /></button>
-            </div>
 
-            {/* Metrics summary */}
-            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: 12, marginBottom: 20 }}>
+              {/* Metrics summary */}
+              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(120px, 1fr))', gap: 12, marginBottom: 20 }}>
               <div style={{ background: 'var(--system-fill)', padding: 12, borderRadius: 'var(--radius-sm)', textAlign: 'center' }}>
                 <div style={{ fontSize: 'var(--text-caption)', color: 'var(--label-secondary)' }}>Monthly Views</div>
                 <div style={{ fontSize: 'var(--text-title-3)', fontWeight: 700 }}>{(mediaKit.verified_metrics?.monthly_views || 0).toLocaleString()}</div>
@@ -365,14 +388,15 @@ export default function BrandRadarView() {
               </div>
             </div>
 
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 10, flexWrap: 'wrap' }}>
               <span style={{ fontSize: 'var(--text-micro)', color: 'var(--label-tertiary)' }}>
                 Audience: {mediaKit.verified_metrics?.audience_primary}
               </span>
-              <button className="btn-primary" onClick={() => setShowMediaKit(false)}>Close Media Kit</button>
+              <button type="button" className="btn-primary" onClick={() => setShowMediaKit(false)}>Close Media Kit</button>
+            </div>
             </div>
           </div>
-        </div>
+        </FocusTrap>
       )}
     </div>
   );

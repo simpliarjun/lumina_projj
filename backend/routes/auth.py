@@ -9,10 +9,13 @@ Endpoints:
   GET  /api/auth/me        — Return current user profile
 """
 
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
+import os
 
 from fastapi import APIRouter, Depends, HTTPException, Query, Request, Response
 from pydantic import BaseModel, Field, field_validator
+
+from ..core.config import settings
 
 from ..core.security import (
     create_access_token,
@@ -68,21 +71,18 @@ class RefreshRequest(BaseModel):
 # Helpers
 # ---------------------------------------------------------------------------
 
-def _get_client_ip(request: Request) -> str:
-    forwarded = request.headers.get("X-Forwarded-For")
-    if forwarded:
-        return forwarded.split(",")[0].strip()
-    return request.client.host if request.client else "unknown"
+from ..core.waf import _get_client_ip
 
 
 def _set_token_cookies(response: Response, access_token: str, refresh_token: str) -> None:
-    """Set HttpOnly cookies for both tokens."""
+    """Set HttpOnly cookies for both tokens bound to configured TTLs."""
+    from ..core.config import settings
     response.set_cookie(
         key="luminia_access_token",
         value=access_token,
         httponly=True,
         samesite="strict",
-        max_age=15 * 60,  # 15 minutes
+        max_age=settings.jwt_access_ttl_minutes * 60,
         path="/",
     )
     response.set_cookie(
@@ -90,7 +90,7 @@ def _set_token_cookies(response: Response, access_token: str, refresh_token: str
         value=refresh_token,
         httponly=True,
         samesite="strict",
-        max_age=7 * 24 * 60 * 60,  # 7 days
+        max_age=settings.jwt_refresh_ttl_days * 24 * 60 * 60,
         path="/api/auth",
     )
 
@@ -142,7 +142,7 @@ def register(payload: RegisterRequest, request: Request, response: Response):
         # Issue tokens
         access = create_access_token(user_id, role)
         refresh, jti, fid = create_refresh_token(user_id)
-        expires = datetime.now(timezone.utc).__add__(__import__("datetime").timedelta(days=7)).isoformat()
+        expires = (datetime.now(timezone.utc) + timedelta(days=settings.jwt_refresh_ttl_days)).isoformat()
 
         cursor.execute(
             """INSERT INTO refresh_tokens (user_id, jti, family_id, expires_at, created_at)
@@ -214,8 +214,7 @@ def login(payload: LoginRequest, request: Request, response: Response):
             attempts = (user_dict.get("failed_login_attempts") or 0) + 1
             lock_until = None
             if attempts >= 5:
-                from datetime import timedelta
-                lockout_minutes = int(__import__("os").getenv("WAF_LOCKOUT_MINUTES", "15"))
+                lockout_minutes = int(os.getenv("WAF_LOCKOUT_MINUTES", str(settings.waf_lockout_minutes)))
                 lock_until = (datetime.now(timezone.utc) + timedelta(minutes=lockout_minutes)).isoformat()
                 cursor.execute(
                     "UPDATE users SET failed_login_attempts = ?, locked_until = ?, updated_at = ? WHERE id = ?",
@@ -242,8 +241,7 @@ def login(payload: LoginRequest, request: Request, response: Response):
         # Issue tokens
         access = create_access_token(user_dict["id"], user_dict["role"])
         refresh, jti, fid = create_refresh_token(user_dict["id"])
-        from datetime import timedelta
-        expires = (datetime.now(timezone.utc) + timedelta(days=7)).isoformat()
+        expires = (datetime.now(timezone.utc) + timedelta(days=settings.jwt_refresh_ttl_days)).isoformat()
 
         cursor.execute(
             """INSERT INTO refresh_tokens (user_id, jti, family_id, expires_at, created_at)
@@ -317,8 +315,7 @@ def refresh_token(request: Request, response: Response, payload: RefreshRequest 
         # Issue new pair within the same family
         new_access = create_access_token(user_id, user["role"])
         new_refresh, new_jti, _ = create_refresh_token(user_id, family_id=fid)
-        from datetime import timedelta
-        expires = (datetime.now(timezone.utc) + timedelta(days=7)).isoformat()
+        expires = (datetime.now(timezone.utc) + timedelta(days=settings.jwt_refresh_ttl_days)).isoformat()
 
         cursor.execute(
             """INSERT INTO refresh_tokens (user_id, jti, family_id, expires_at, created_at)
